@@ -20,7 +20,7 @@ CAPTIONS = {
     "scan": ("Scan a strip, or try a demo strip", 1800),
     "reading": ("Read on the phone: photos never leave it", 1600),
     "confirm": ("Check what was read, fix anything wrong", 2200),
-    "match": ("Matched to a medicine, with how sure we are", 2400),
+    "match": ("One clear answer, and what to do next", 2400),
     "checks": ("The checks: generic, batch, price, banned", 2800),
     "savings": ("Same medicine at Jan Aushadhi, and the saving", 2800),
     "alert": ("A batch in a CDSCO quality alert: red alert", 3200),
@@ -35,7 +35,7 @@ for path in sorted(SRC.glob("*.png")):
     shot = Image.open(path).convert("RGB")
     shot = shot.resize((WIDTH, round(shot.height * WIDTH / shot.width)), Image.LANCZOS)
     bar = 40
-    frame = Image.new("RGB", (WIDTH, shot.height + bar), (15, 107, 92))  # the app's theme colour
+    frame = Image.new("RGB", (WIDTH, shot.height + bar), (29, 78, 216))  # the app's theme colour
     frame.paste(shot, (0, bar))
     ImageDraw.Draw(frame).text(
         (WIDTH // 2, bar // 2), caption, font=FONT, fill="white", anchor="mm"

@@ -50,10 +50,13 @@ async function main() {
   await page.getByRole("heading", { name: "Checks for this strip" }).waitFor({ timeout: 60_000 });
   await show(page, "This looks like:");
   await shot("match");
-  await show(page, "Checks for this strip");
-  await shot("checks");
   await show(page, /Save ₹[\d.]+ on a pack like yours/);
   await shot("savings");
+  // The checks come after the saving; bring their heading to the top of the screen.
+  await page
+    .getByRole("heading", { name: "Checks for this strip" })
+    .evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 90));
+  await shot("checks");
 
   // Demo 2: a batch named in a real CDSCO alert -> red alert.
   await page.goto(`${BASE}/en/scan`);

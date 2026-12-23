@@ -148,6 +148,14 @@ async function main() {
   const strips = spec.strips.filter((s) => !only || s.folder.includes(only));
   const browser = await chromium.launch({ channel: "chrome" });
   const page = await browser.newPage({ ...devices["Pixel 7"] });
+  // Say why a request failed: "HTTP 502" is our server, "net::ERR_…" is the connection.
+  page.on("requestfailed", (r) => {
+    if (r.failure()?.errorText !== "net::ERR_ABORTED")
+      console.log(`  request failed: ${new URL(r.url()).pathname} ${r.failure()?.errorText}`);
+  });
+  page.on("response", (r) => {
+    if (r.status() >= 500) console.log(`  HTTP ${r.status()}: ${new URL(r.url()).pathname}`);
+  });
   // Warm-up, as demo/README.md tells the presenter: one in-app demo read first downloads the OCR
   // model and wakes the server. (Without it, the very first strip can time out on a cold start.)
   await page.goto(`${BASE}/en/scan`);

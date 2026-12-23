@@ -512,8 +512,15 @@ longer loaded). Headings: bold, -0.025em tracking, normal width. Checks: 416 Vit
 The user approved the new English texts on 2026-12-23; Hindi and Tamil still need a native speaker.
 
 Verdict first, one-screen photo steps, home-page search, one 3D hero scene. Details and results: last
-section of `docs/milestones/M7-evaluation-polish.md`; reference: `docs/design-system.md`. After deploying:
-regenerate `docs/demo.gif` and run `scripts/verify-demo-strips.ts` against the live site.
+section of `docs/milestones/M7-evaluation-polish.md`; reference: `docs/design-system.md`. Live since 2026-12-23 (commit
+`4d331b9`): 18/18 demo strips pass on the live site, GIF remade. In earlier runs that day 3 match requests failed after
+18–29 s and one page load timed out, a different strip each time; cause not found (server and network
+tests were clean), and the checker now prints it.
+
+**Open problem:** the monthly data refresh failed on 2026-11-05 and 2026-12-05: GitHub's computers could
+not connect to cdscoonline.gov.in (it answers from this Mac). All data, including the safety alerts, is still
+from 2026-10-25.
+
 Next.js 16.4.2 has 7 published advisories (moderate), fixed in 16.4.5: upgrade separately.
 
 ## Exact next steps
