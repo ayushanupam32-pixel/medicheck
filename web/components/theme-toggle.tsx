@@ -119,7 +119,7 @@ function SunMoonIcon({ dark }: { dark: boolean }) {
       viewBox="0 0 32 32"
       fill="currentColor"
       strokeLinecap="round"
-      className={`size-6 transition-opacity duration-150 ${settled ? "opacity-100" : "opacity-0"}`}
+      className={`size-6 transition-opacity duration-150 motion-reduce:transition-none ${settled ? "opacity-100" : "opacity-0"}`}
     >
       <clipPath id="dc-sun-moon">
         <motion.path
@@ -176,7 +176,7 @@ export function ThemeMenu({ t }: { t: T }) {
       <Menu.Trigger
         ref={trigger}
         aria-label={`${t.theme}: ${current.label(t)}`}
-        className="inline-flex size-12 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97] data-popup-open:bg-accent"
+        className="inline-flex size-12 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.97] data-popup-open:bg-accent"
       >
         <SunMoonIcon dark={dark} />
       </Menu.Trigger>
@@ -225,7 +225,7 @@ export function ThemeSegmented({ t }: { t: T }) {
         {OPTIONS.map(({ value, icon: Icon, label }) => (
           <label
             key={value}
-            className="relative flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-center text-sm font-medium text-muted-foreground transition-colors has-checked:bg-card has-checked:text-foreground has-checked:shadow-soft has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            className="relative flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-center text-sm font-medium text-muted-foreground transition-colors has-checked:bg-card has-checked:text-foreground has-checked:shadow-soft has-focus-visible:ring-3 has-focus-visible:ring-ring"
           >
             <input
               type="radio"

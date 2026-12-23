@@ -1,12 +1,13 @@
 "use client";
 
-// The result card (M5): five checks for one strip (the family-cabinet check of the brief's
+// The result: one big verdict, what to do next, the cheaper generic, then the five checks (M5).
+// Five checks for one strip (the family-cabinet check of the brief's
 // M6 was dropped by the user), each a row with an icon AND words for its
 // status (never colour alone). The checks run on the server (/api/checks); this file only shows
 // them. Wording follows the medical-safety rules: "show this to your pharmacist", never
 // "stop taking" or "unsafe for you"; "not found in the lists we checked", never "safe".
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -15,15 +16,17 @@ import {
   MapPin,
   MinusCircle,
   OctagonAlert,
+  Pencil,
   RotateCcw,
 } from "lucide-react";
 import { fill } from "@/components/generic-result";
 import { Button } from "@/components/ui/button";
-import { panelClass, Skeleton } from "@/components/ui/field";
+import { panelClass, Skeleton, sourceLinkClass } from "@/components/ui/field";
 import type { CheckStatus } from "@/lib/checks/types";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { PriceResult } from "@/lib/checks/price";
 import type { ChecksResponse } from "@/lib/run-checks";
+import { summarise, type Verdict } from "@/lib/checks/verdict";
 import { formatRupees } from "@/lib/savings";
 
 type T = Dictionary["checks"];
@@ -59,11 +62,11 @@ const STATUS_COLOR: Record<CheckStatus, string> = {
 };
 /** The status chip's tint and border. The words inside stay in the normal text colour. */
 const STATUS_CHIP: Record<CheckStatus, string> = {
-  ok: "bg-status-ok/12 border-status-ok/40",
-  warn: "bg-status-warn/15 border-status-warn/50",
-  alert: "bg-status-alert/12 border-status-alert/50",
+  ok: "bg-status-ok-tint border-status-ok/40",
+  warn: "bg-status-warn-tint border-status-warn/50",
+  alert: "bg-status-alert-tint border-status-alert/50",
   na: "bg-muted border-border",
-  unknown: "bg-status-warn/12 border-status-warn/40",
+  unknown: "bg-status-warn-tint border-status-warn/40",
 };
 
 /** "2026-09" -> "Sep 2026" in the user's language. */
@@ -78,11 +81,17 @@ export function ResultCard({
   locale,
   input,
   disclaimer,
+  savings,
+  edit,
 }: {
   t: T;
   locale: string;
   input: ResultCardInput;
   disclaimer: string;
+  /** The cheaper generic and its price (BrandResult), shown between the verdict and the checks. */
+  savings: React.ReactNode;
+  /** A way back to the strip's details when a check needs one that is missing (scan only). */
+  edit?: { label: string; onEdit: () => void };
 }) {
   const key = JSON.stringify(input);
   const [state, setState] = useState<
@@ -112,37 +121,181 @@ export function ResultCard({
     };
   }, [key, attempt]);
 
-  if (current.step === "loading") {
-    // Five placeholder rows, the shape of the card that is coming.
-    return (
-      <div role="status" className={panelClass("flex flex-col gap-4 p-5")}>
-        <span className="sr-only">{t.loading}</span>
-        <Skeleton className="h-7 w-1/2" />
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className="flex flex-col gap-2 border-t border-border pt-4">
-            <div className="flex justify-between gap-4">
-              <Skeleton className="h-5 w-2/5" />
-              <Skeleton className="h-6 w-24 rounded-full" />
-            </div>
-            <Skeleton className="h-4 w-4/5" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-  if (current.step === "error") {
-    return (
-      <div className="flex flex-col gap-3 rounded-2xl border-2 border-status-warn bg-card p-5">
-        <p className="text-base">{t.error}</p>
-        <Button variant="outline" className="w-fit" onClick={() => setAttempt((a) => a + 1)}>
-          <RotateCcw aria-hidden="true" />
-          {t.checkAgain}
-        </Button>
-      </div>
-    );
-  }
+  // The first answer takes the focus (a screen reader starts at the verdict) and is brought to
+  // the top of a phone's screen. Later re-runs, while the user types a batch, never move anything.
+  const verdictRef = useRef<HTMLHeadingElement>(null);
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (current.step !== "done" || arrived.current) return;
+    arrived.current = true;
+    verdictRef.current?.focus({ preventScroll: true });
+    verdictRef.current?.scrollIntoView({ block: "center" });
+  }, [current.step]);
 
-  const { data } = current;
+  const data = current.step === "done" ? current.data : null;
+  const summary = data && summarise(data);
+
+  // An alert must not be outshone by a saving, so then the checks come before the price. The keys
+  // let React move the two blocks without rebuilding them (a typed dose count survives).
+  const price = <div key="savings">{savings}</div>;
+  const checks = (
+    <div key="checks">
+      {data ? (
+        <Checks t={t} locale={locale} input={input} data={data} disclaimer={disclaimer} />
+      ) : current.step === "loading" ? (
+        <LoadingRows label={t.loading} />
+      ) : null}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div aria-live="polite">
+        {data && summary ? (
+          <VerdictCard t={t} headingRef={verdictRef} data={data} summary={summary} edit={edit} />
+        ) : current.step === "loading" ? (
+          <div className={panelClass("flex flex-col gap-3 border-l-[6px] p-5 sm:p-6")}>
+            <Skeleton className="h-9 w-3/5" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-2/5" />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 rounded-xl border-2 border-status-warn bg-status-warn-tint p-5">
+            <p className="text-base">{t.error}</p>
+            <Button variant="outline" className="w-fit" onClick={() => setAttempt((a) => a + 1)}>
+              <RotateCcw aria-hidden="true" />
+              {t.checkAgain}
+            </Button>
+          </div>
+        )}
+      </div>
+      {summary?.verdict === "alert" ? [checks, price] : [price, checks]}
+    </div>
+  );
+}
+
+const VERDICT_STYLE: Record<Verdict, { icon: typeof CheckCircle2; box: string; text: string }> = {
+  clear: {
+    icon: CheckCircle2,
+    box: "border-status-ok bg-status-ok-tint",
+    text: "text-status-ok",
+  },
+  warn: {
+    icon: AlertTriangle,
+    box: "border-status-warn bg-status-warn-tint",
+    text: "text-status-warn",
+  },
+  alert: {
+    icon: OctagonAlert,
+    box: "border-status-alert bg-status-alert-tint",
+    text: "text-status-alert",
+  },
+  // Not checked is neither good nor bad news: neutral, never green.
+  partial: { icon: CircleHelp, box: "border-status-na bg-card", text: "text-foreground" },
+};
+
+/**
+ * The answer in one glance: icon, a few big words, one sentence, and what to do next. It repeats
+ * what the checks below say (lib/checks/verdict.ts), and never says "safe".
+ */
+function VerdictCard({
+  t,
+  headingRef,
+  data,
+  summary: { verdict, missing },
+  edit,
+}: {
+  t: T;
+  headingRef: React.Ref<HTMLHeadingElement>;
+  data: ChecksResponse;
+  summary: ReturnType<typeof summarise>;
+  edit?: { label: string; onEdit: () => void };
+}) {
+  const { icon: Icon, box, text } = VERDICT_STYLE[verdict];
+  const names = { batch: t.batchTitle, price: t.priceTitle, banned: t.bannedTitle };
+  const title = { clear: t.vClear, warn: t.vWarn, alert: t.vAlert, partial: t.vPartial }[verdict];
+  const alerts = [
+    data.batch.status === "alert" &&
+      (data.batch.matches.some((m) => m.kind === "spurious") ? t.vAlertSpurious : t.vAlertBatch),
+    data.banned.status === "alert" && t.vAlertBanned,
+  ].filter(Boolean);
+  const body = {
+    clear: t.vClearBody,
+    warn: t.vWarnBody,
+    alert: alerts.join(" "),
+    partial: missing.length === 3 ? t.vPartialNoneBody : t.vPartialBody,
+  }[verdict];
+  const next = {
+    clear: data.generic.found ? t.vClearNext : null,
+    warn: t.vWarnNext,
+    alert: t.vAlertNext,
+    partial: t.vPartialNext,
+  }[verdict];
+  return (
+    <section
+      aria-labelledby="verdict"
+      data-verdict={verdict}
+      className={`flex flex-col gap-3 rounded-xl border border-l-[6px] p-5 sm:p-6 ${box}`}
+    >
+      <h2
+        id="verdict"
+        ref={headingRef}
+        tabIndex={-1}
+        className={`flex items-center gap-3 text-[1.625rem] leading-tight font-bold tracking-tight outline-none sm:text-3xl ${text}`}
+      >
+        <Icon aria-hidden="true" className="verdict-icon size-10 shrink-0 sm:size-12" />
+        {title}
+      </h2>
+      <p className="text-lg leading-relaxed">{body}</p>
+      {missing.length > 0 && (
+        <p className="text-base">
+          {fill(t.vMissing, { checks: missing.map((c) => names[c]).join(", ") })}
+        </p>
+      )}
+      {next && <p className="text-lg font-semibold">{next}</p>}
+      {missing.length > 0 && edit && (
+        <Button variant="outline" className="w-fit" onClick={edit.onEdit}>
+          <Pencil aria-hidden="true" />
+          {edit.label}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+/** Five placeholder rows, the shape of the list that is coming. */
+function LoadingRows({ label }: { label: string }) {
+  return (
+    <div role="status" className={panelClass("flex flex-col gap-4 p-5 sm:p-6")}>
+      <span className="sr-only">{label}</span>
+      <Skeleton className="h-7 w-1/2" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className="flex flex-col gap-2 border-t border-border pt-4">
+          <div className="flex justify-between gap-4">
+            <Skeleton className="h-5 w-2/5" />
+            <Skeleton className="h-6 w-24 rounded-full" />
+          </div>
+          <Skeleton className="h-4 w-4/5" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The five checks, one row each, with their sources. */
+function Checks({
+  t,
+  locale,
+  input,
+  data,
+  disclaimer,
+}: {
+  t: T;
+  locale: string;
+  input: ResultCardInput;
+  data: ChecksResponse;
+  disclaimer: string;
+}) {
   const batch = data.batch;
   const batchNo = input.batchNo.toUpperCase();
   const legal = (status: string) => t[`legal_${status}` as keyof T] ?? status;
@@ -154,7 +307,7 @@ export function ResultCard({
       aria-labelledby="checks-title"
       // No entrance animation: the card re-runs its checks as the user types a batch or MRP, and a
       // fade on every keystroke would flicker.
-      className={panelClass("flex flex-col gap-2 p-5")}
+      className={panelClass("flex flex-col gap-2 p-5 sm:p-6")}
     >
       <h2 id="checks-title" className="text-2xl font-bold tracking-tight">
         {t.title}
@@ -224,7 +377,7 @@ export function ResultCard({
                 href={data.price.ceiling.source_url}
                 target="_blank"
                 rel="noreferrer"
-                className="underline"
+                className={sourceLinkClass}
               >
                 NPPA
               </a>{" "}
@@ -345,7 +498,7 @@ function Row({
         // A government alert is the most important thing the card can say: it gets a tinted band
         // with a red edge, on top of the icon and the word "Alert".
         status === "alert"
-          ? "-mx-5 border-l-4 border-l-status-alert bg-status-alert/8 px-4 sm:rounded-r-xl"
+          ? "-mx-5 border-l-4 border-l-status-alert bg-status-alert-tint px-4 sm:-mx-6 sm:px-5"
           : ""
       }`}
     >
@@ -369,7 +522,7 @@ function Source({ t, url, note }: { t: T; url: string; note: string }) {
   return (
     <p className="text-sm text-muted-foreground">
       {t.source}:{" "}
-      <a href={url} target="_blank" rel="noreferrer" className="underline">
+      <a href={url} target="_blank" rel="noreferrer" className={sourceLinkClass}>
         CDSCO
       </a>
       {note && `, ${note.trim()}`}

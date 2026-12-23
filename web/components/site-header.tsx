@@ -44,43 +44,47 @@ export function SiteHeader({ t, locale }: { t: HeaderText; locale: Locale }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md supports-[not(backdrop-filter:blur(0))]:bg-background">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
-        <Link
-          href={`/${locale}`}
-          aria-label={`Medicheck, ${t.home}`}
-          className="-ml-2 flex min-h-12 items-center gap-2.5 rounded-lg px-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Pill aria-hidden="true" className="size-5" />
-          </span>
-          <span className="text-lg font-bold tracking-tight">Medicheck</span>
-        </Link>
+      {/* A container measured in rem: when the text is enlarged (large text, 200% zoom), the words
+          "Menu" and "Medicheck" make room for the buttons instead of pushing them off the screen. */}
+      <div className="@container mx-auto w-full max-w-6xl">
+        <div className="flex h-16 items-center gap-2 px-4 sm:px-6">
+          <Link
+            href={`/${locale}`}
+            aria-label={`Medicheck, ${t.home}`}
+            className="-ml-2 flex min-h-12 items-center gap-2.5 rounded-lg px-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Pill aria-hidden="true" className="size-5" />
+            </span>
+            <span className="text-lg font-bold tracking-tight @max-[16rem]:hidden">Medicheck</span>
+          </Link>
 
-        <nav aria-label={t.mainNav} className="ml-4 hidden lg:block">
-          <ul className="flex items-center gap-1">
-            {links.map(({ href, label }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={isCurrent(href) ? "page" : undefined}
-                  className="relative inline-flex min-h-12 items-center rounded-lg px-3 text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=page]:text-foreground aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:-bottom-[9px] aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-brand"
-                >
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+          <nav aria-label={t.mainNav} className="ml-4 hidden lg:block">
+            <ul className="flex items-center gap-1">
+              {links.map(({ href, label }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={isCurrent(href) ? "page" : undefined}
+                    className="relative inline-flex min-h-12 items-center rounded-lg px-3 text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none aria-[current=page]:text-foreground aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:-bottom-[9px] aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-brand"
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-        <div className="ml-auto flex items-center gap-1">
-          <div className="hidden lg:block">
-            <LanguageSwitcher current={locale} label={t.language} size="sm" />
+          <div className="ml-auto flex items-center gap-1">
+            <div className="hidden lg:block">
+              <LanguageSwitcher current={locale} label={t.language} size="sm" />
+            </div>
+            <div className="hidden lg:block">
+              <LargeTextToggle label={t.largeText} variant="compact" />
+            </div>
+            <ThemeMenu t={t} />
+            <MobileMenu t={t} locale={locale} links={links} isCurrent={isCurrent} />
           </div>
-          <div className="hidden lg:block">
-            <LargeTextToggle label={t.largeText} variant="compact" />
-          </div>
-          <ThemeMenu t={t} />
-          <MobileMenu t={t} locale={locale} links={links} isCurrent={isCurrent} />
         </div>
       </div>
     </header>
@@ -103,10 +107,10 @@ function MobileMenu({
   const close = () => setOpen(false);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="inline-flex min-h-12 items-center gap-2 rounded-lg px-3 text-base font-medium hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:hidden">
+      <Dialog.Trigger className="inline-flex min-h-12 items-center gap-2 rounded-lg px-3 text-base font-medium hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none lg:hidden">
         <MenuIcon aria-hidden="true" className="size-6" />
-        {/* On the narrowest phones only the icon shows; the word stays for screen readers. */}
-        <span className="max-[359px]:sr-only">{t.menu}</span>
+        {/* With little room only the icon shows; the word stays for screen readers. */}
+        <span className="@max-[22rem]:sr-only">{t.menu}</span>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-foreground/30 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none dark:bg-black/60" />
@@ -116,7 +120,7 @@ function MobileMenu({
               <Dialog.Title className="text-lg font-bold tracking-tight">{t.menu}</Dialog.Title>
               <Dialog.Close
                 aria-label={t.closeMenu}
-                className="inline-flex size-12 items-center justify-center rounded-lg hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="inline-flex size-12 items-center justify-center rounded-lg hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <X aria-hidden="true" className="size-6" />
               </Dialog.Close>
@@ -172,4 +176,4 @@ function MobileMenu({
 }
 
 const mobileLink =
-  "flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-lg font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=page]:border-brand aria-[current=page]:bg-accent";
+  "flex min-h-14 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 text-lg font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none aria-[current=page]:border-brand aria-[current=page]:bg-accent";

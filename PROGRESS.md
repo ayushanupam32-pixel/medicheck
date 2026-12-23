@@ -1,6 +1,6 @@
 # Medicheck progress
 
-Last updated: 2026-10-26 (UI/UX redesign and dark mode done; report drafted in `docs/report.md`; SUS
+Last updated: 2026-12-23 (third redesign, "Trust Blue": built and tested; SUS
 study, phone timing and finishing the report wait for the user).
 
 ## Where we are
@@ -506,6 +506,15 @@ Apple-like option: **Inter** (Rasmus Andersson, SIL OFL) for English, with its o
 for display headings; **Anek Devanagari and Anek Tamil** stay for Hindi and Tamil (Anek Latin is no
 longer loaded). Headings: bold, -0.025em tracking, normal width. Checks: 416 Vitest, 33 Playwright
 (twice), sweep clean, Lighthouse accessibility 100 on 7 pages; demo GIF regenerated.
+
+### Third redesign: Trust Blue (2026-12-23)
+
+The user approved the new English texts on 2026-12-23; Hindi and Tamil still need a native speaker.
+
+Verdict first, one-screen photo steps, home-page search, one 3D hero scene. Details and results: last
+section of `docs/milestones/M7-evaluation-polish.md`; reference: `docs/design-system.md`. After deploying:
+regenerate `docs/demo.gif` and run `scripts/verify-demo-strips.ts` against the live site.
+Next.js 16.4.2 has 7 published advisories (moderate), fixed in 16.4.5: upgrade separately.
 
 ## Exact next steps
 

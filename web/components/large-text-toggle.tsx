@@ -55,7 +55,7 @@ export function LargeTextToggle({
         aria-label={label}
         title={label}
         onClick={() => toggle(large)}
-        className="inline-flex size-12 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97] aria-checked:bg-accent aria-checked:text-accent-foreground"
+        className="inline-flex size-12 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.97] aria-checked:bg-accent aria-checked:text-accent-foreground"
       >
         <Glyph />
       </button>
@@ -68,7 +68,7 @@ export function LargeTextToggle({
       role="switch"
       aria-checked={large}
       onClick={() => toggle(large)}
-      className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-muted px-4 text-base font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="flex min-h-12 w-full items-center gap-3 rounded-xl bg-muted px-4 text-base font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
     >
       <Glyph />
       <span className="flex-1 text-left">{label}</span>

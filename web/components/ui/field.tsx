@@ -13,7 +13,11 @@ export function inputClass({ warn = false, className }: { warn?: boolean; classN
   );
 }
 
-/** A surface that groups related content: the one card style (16 px corners, soft shadow). */
+/** A source link inside small print: the padding makes it 44 px tall without moving the text. */
+export const sourceLinkClass =
+  "-my-3 inline-block rounded-sm py-3 font-medium text-brand underline underline-offset-4 hover:decoration-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none";
+
+/** A surface that groups related content: the one card style (12 px corners, soft shadow). */
 export function panelClass(className?: string) {
   return cn("rounded-2xl border border-border bg-card text-card-foreground shadow-soft", className);
 }

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Lock, ShieldCheck, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { ExternalLink } from "@/components/ui/external-link";
 import { evalSummary, type ReaderSummary } from "@/lib/eval-summary";
@@ -71,7 +71,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-4 py-10 outline-none sm:px-6 lg:py-14"
     >
       <PageHeader icon={BookOpen} title={t.title} intro={t.intro} />
-      <div className="grid gap-10 lg:grid-cols-[13rem_1fr] lg:gap-14">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[13rem_1fr] lg:gap-14">
         {/* In-page contents: a sticky list on wide screens, a row of links on phones. */}
         <nav aria-label={t.title} className="lg:sticky lg:top-24 lg:self-start">
           <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-1 lg:border-l lg:border-border">
@@ -79,7 +79,7 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
               <li key={id}>
                 <a
                   href={`#${id}`}
-                  className="inline-flex min-h-12 items-center rounded-lg border border-border px-3 text-base font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:-ml-px lg:rounded-none lg:border-0 lg:border-l-2 lg:border-transparent lg:hover:border-brand"
+                  className="inline-flex min-h-12 items-center rounded-lg border border-border px-3 text-base font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none lg:-ml-px lg:rounded-none lg:border-0 lg:border-l-2 lg:border-transparent lg:hover:border-brand"
                 >
                   {label}
                 </a>
@@ -139,12 +139,10 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
             <h2 id="privacy" className={h2Class}>
               {t.privacyTitle}
             </h2>
-            <ul className="flex list-disc flex-col gap-2 pl-6 text-base">
-              <li>{t.privacyPhotos}</li>
-              <li>{t.privacyLocation}</li>
-              <li>{t.privacySent}</li>
-              <li>{t.privacyNone}</li>
-            </ul>
+            <Points
+              icon={Lock}
+              items={[t.privacyPhotos, t.privacyLocation, t.privacySent, t.privacyNone]}
+            />
             <p className="text-base">
               {t.privacyCode}{" "}
               <ExternalLink href={REPO}>github.com/ayushanupam32-pixel/medicheck</ExternalLink>
@@ -155,12 +153,10 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
             <h2 id="safety" className={h2Class}>
               {t.safetyTitle}
             </h2>
-            <ul className="flex list-disc flex-col gap-2 pl-6 text-base">
-              <li>{t.safetyAdvice}</li>
-              <li>{t.safetyGeneric}</li>
-              <li>{t.safetyUnsure}</li>
-              <li>{t.safetyData}</li>
-            </ul>
+            <Points
+              icon={ShieldCheck}
+              items={[t.safetyAdvice, t.safetyGeneric, t.safetyUnsure, t.safetyData]}
+            />
           </section>
         </div>
       </div>
@@ -169,6 +165,20 @@ export default async function AboutPage({ params }: PageProps<"/[locale]/about">
 }
 
 type T = Dictionary["about"];
+
+/** A short list of promises or limits, each on its own line with the section's icon. */
+function Points({ icon: Icon, items }: { icon: LucideIcon; items: string[] }) {
+  return (
+    <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card px-5 shadow-soft">
+      {items.map((item) => (
+        <li key={item} className="flex gap-3 py-4 text-base">
+          <Icon aria-hidden="true" className="mt-1 size-5 shrink-0 text-brand" />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * A table that may be wider than a phone: it scrolls sideways inside its own box (focusable and
@@ -181,7 +191,7 @@ function ScrollTable({ label, children }: { label: string; children: React.React
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="overflow-x-auto rounded-2xl border border-border bg-card shadow-soft focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="overflow-x-auto rounded-2xl border border-border bg-card shadow-soft focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
     >
       <table className="w-full border-collapse text-left text-base">{children}</table>
     </div>

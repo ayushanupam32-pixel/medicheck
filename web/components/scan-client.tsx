@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
   Camera,
   Check,
   ChevronDown,
@@ -10,11 +11,12 @@ import {
   Loader2,
   Lock,
   RotateCcw,
-  Search,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { BrandButton, BrandResult, fill, Notice } from "@/components/generic-result";
 import { ResultCard, type ResultCardInput } from "@/components/result-card";
+import { StripArt, type StripSide } from "@/components/strip-art";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { inputClass, panelClass } from "@/components/ui/field";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -30,9 +32,7 @@ type TChecks = Dictionary["checks"];
 /** What the result card needs besides the chosen brand. */
 type StripFacts = Omit<ResultCardInput, "brandId">;
 type Step =
-  | { name: "front" }
-  | { name: "back" }
-  | { name: "stamp" }
+  | { name: "photos" }
   | { name: "reading"; stage: Stage }
   | { name: "confirm"; reading: StripReading }
   | { name: "error" };
@@ -57,46 +57,49 @@ function useFocusOnChange<E extends HTMLElement>(screen: string) {
 }
 
 /** Picks a photo from the camera (capture) or the gallery, and shows a preview. */
+/** A picture chosen from the camera or the gallery, as something an <img> can show. */
+function usePreview(photo: Blob | null) {
+  const url = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
+  // Free the preview's memory when the photo changes or the page is left.
+  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+  return url;
+}
+
+/** The photo (or the drawing of the side to photograph) and the two ways to add one. */
 function PhotoPicker({
   t,
+  side,
   photo,
   onPhoto,
+  primary,
 }: {
   t: T;
+  side: StripSide;
   photo: Blob | null;
-  onPhoto: (photo: Blob | null) => void;
+  onPhoto: (photo: Blob) => void;
+  /** Whether taking this photo is the main thing to do now. */
+  primary: boolean;
 }) {
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
-  const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
-  // Free the preview's memory when the photo changes or the page is left.
-  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
+  const preview = usePreview(photo);
 
   const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onPhoto(e.target.files?.[0] ?? null);
+    const file = e.target.files?.[0];
+    if (file) onPhoto(file);
     e.target.value = ""; // allow picking the same file again
   };
 
   return (
     <div className="flex flex-col gap-3">
-      {preview ? (
-        // eslint-disable-next-line @next/next/no-img-element -- a local blob: preview, not an asset
-        <img
-          src={preview}
-          alt=""
-          className="max-h-80 w-full rounded-2xl border border-border bg-muted object-contain shadow-soft"
-        />
-      ) : (
-        // A strip-shaped guide frame, so people know what to fill the photo with.
-        <div
-          aria-hidden="true"
-          className="flex aspect-[16/9] w-full items-center justify-center rounded-2xl border-2 border-dashed border-brand/50 bg-accent/40"
-        >
-          <span className="flex size-16 items-center justify-center rounded-2xl bg-card text-brand shadow-soft">
-            <Camera className="size-8" />
-          </span>
-        </div>
-      )}
+      <div className="flex h-48 w-full items-center justify-center overflow-hidden rounded-xl bg-stage sm:h-64">
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a local blob: preview, not an asset
+          <img src={preview} alt="" className="size-full object-contain" />
+        ) : (
+          <StripArt side={side} />
+        )}
+      </div>
       <input
         ref={camera}
         type="file"
@@ -107,7 +110,11 @@ function PhotoPicker({
       />
       <input ref={gallery} type="file" accept="image/*" hidden onChange={pick} />
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Button size="xl" onClick={() => camera.current?.click()}>
+        <Button
+          size="xl"
+          variant={primary ? "default" : "outline"}
+          onClick={() => camera.current?.click()}
+        >
           <Camera aria-hidden="true" />
           {photo ? t.retake : t.takePhoto}
         </Button>
@@ -116,6 +123,59 @@ function PhotoPicker({
           {t.choosePhoto}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** One of the three photos, as a small tab: shows the photo once it is taken. */
+function PhotoTab({
+  label,
+  photo,
+  current,
+  onSelect,
+}: {
+  label: string;
+  photo: Blob | null;
+  current: boolean;
+  onSelect: () => void;
+}) {
+  const preview = usePreview(photo);
+  return (
+    <button
+      type="button"
+      aria-current={current ? "step" : undefined}
+      onClick={onSelect}
+      className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-border bg-card px-2 py-1.5 text-base font-medium transition-colors hover:border-brand focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none aria-[current=step]:border-brand aria-[current=step]:bg-accent aria-[current=step]:text-accent-foreground motion-reduce:transition-none"
+    >
+      {preview && (
+        <span className="relative size-9 shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a local blob: preview */}
+          <img src={preview} alt="" className="size-full rounded-md object-cover" />
+          <span className="absolute -right-1.5 -bottom-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Check aria-hidden="true" className="size-3.5" strokeWidth={3} />
+          </span>
+        </span>
+      )}
+      {label}
+    </button>
+  );
+}
+
+/** While reading: the user's own photo with a line of light passing over it. */
+function ReadingPicture({ photo }: { photo: Blob | null }) {
+  const preview = usePreview(photo);
+  return (
+    <div
+      aria-hidden="true"
+      className="relative flex h-44 items-center justify-center overflow-hidden rounded-xl bg-stage sm:h-56"
+    >
+      {preview ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a local blob: preview
+        <img src={preview} alt="" className="size-full object-contain" />
+      ) : (
+        <StripArt side="front" />
+      )}
+      <span className="scan-line absolute inset-x-6 top-1/2 h-1 rounded-full bg-brand shadow-[0_-14px_22px_4px_color-mix(in_oklch,var(--brand)_35%,transparent)]" />
     </div>
   );
 }
@@ -133,11 +193,22 @@ export function ScanClient({
   disclaimer: string;
   locale: string;
 }) {
-  const [step, setStep] = useState<Step>({ name: "front" });
-  const screenHeading = useFocusOnChange<HTMLHeadingElement>(step.name);
-  const [front, setFront] = useState<Blob | null>(null);
-  const [back, setBack] = useState<Blob | null>(null);
-  const [stamp, setStamp] = useState<Blob | null>(null);
+  const [step, setStep] = useState<Step>({ name: "photos" });
+  // The three photos live on one screen; `side` is the one being taken now.
+  const [side, setSide] = useState<StripSide>("front");
+  const screenHeading = useFocusOnChange<HTMLHeadingElement>(`${step.name}-${side}`);
+  const [photos, setPhotos] = useState<Record<StripSide, Blob | null>>({
+    front: null,
+    back: null,
+    stamp: null,
+  });
+
+  /** Keep the photo and go on to the next one that is missing: no "Next" to press. */
+  function addPhoto(photo: Blob) {
+    const taken = { ...photos, [side]: photo };
+    setPhotos(taken);
+    setSide((["front", "back", "stamp"] as const).find((s) => !taken[s]) ?? side);
+  }
 
   // The reading screen is much shorter than the photo screens: bring its top into view, or a phone
   // left scrolled down would show only the footer.
@@ -147,7 +218,8 @@ export function ScanClient({
     requestAnimationFrame(() => top.current?.scrollIntoView({ block: "start" }));
   };
 
-  async function read(stampPhoto: Blob | null) {
+  async function read() {
+    const { front, back, stamp } = photos;
     if (!front) return;
     startReading();
     try {
@@ -157,7 +229,7 @@ export function ScanClient({
         front,
         back,
         (stage) => setStep({ name: "reading", stage }),
-        stampPhoto,
+        stamp,
       );
       setStep({ name: "confirm", reading });
     } catch {
@@ -177,7 +249,7 @@ export function ScanClient({
           fetch(url).then((r) => r.blob()),
         ),
       );
-      setFront(demoFront);
+      setPhotos({ front: demoFront, back: demoBack, stamp: null });
       const { readStrip } = await import("@/lib/ai/ocr");
       const reading = await readStrip(demoFront, demoBack, (stage) =>
         setStep({ name: "reading", stage }),
@@ -189,10 +261,9 @@ export function ScanClient({
   }
 
   function startOver() {
-    setFront(null);
-    setBack(null);
-    setStamp(null);
-    setStep({ name: "front" });
+    setPhotos({ front: null, back: null, stamp: null });
+    setSide("front");
+    setStep({ name: "photos" });
   }
 
   const tips = (
@@ -200,7 +271,7 @@ export function ScanClient({
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
         <ChevronDown
           aria-hidden="true"
-          className="size-5 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
         />
         {t.tipsTitle}
       </summary>
@@ -218,81 +289,78 @@ export function ScanClient({
     </p>
   );
 
-  if (step.name === "front" || step.name === "back" || step.name === "stamp") {
+  if (step.name === "photos") {
     const page = {
-      front: { title: t.stepFront, hint: t.frontHint, photo: front, setPhoto: setFront },
-      back: { title: t.stepBack, hint: t.backHint, photo: back, setPhoto: setBack },
-      stamp: { title: t.stepStamp, hint: t.stampHint, photo: stamp, setPhoto: setStamp },
-    }[step.name];
-    const stepIndex = { front: 0, back: 1, stamp: 2 }[step.name];
+      front: { title: t.stepFront, hint: t.frontHint },
+      back: { title: t.stepBack, hint: t.backHint },
+      stamp: { title: t.stepStamp, hint: t.stampHint },
+    }[side];
+    const tabs = [
+      ["front", t.frontPhoto],
+      ["back", t.backPhoto],
+      ["stamp", t.stampPhoto],
+    ] as const;
+    // Front and back taken: reading is now the main button; the stamp close-up is a bonus.
+    const enough = !!photos.front && !!photos.back;
     return (
       <div className="flex flex-col gap-5">
-        {/* Progress through the three photos. The heading says "Step 1 of 3" in words. */}
-        <div aria-hidden="true" className="grid grid-cols-3 gap-2">
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className={`h-1.5 rounded-full transition-colors motion-reduce:transition-none ${i <= stepIndex ? "bg-primary" : "bg-border"}`}
-            />
-          ))}
-        </div>
-        <div className="flex flex-col gap-1">
-          <h2
-            ref={screenHeading}
-            tabIndex={-1}
-            className="text-2xl font-bold tracking-tight outline-none"
+        <div className={panelClass("flex flex-col gap-5 p-4 sm:p-6")}>
+          <ol className="grid grid-cols-3 gap-2">
+            {tabs.map(([key, label]) => (
+              <li key={key}>
+                <PhotoTab
+                  label={label}
+                  photo={photos[key]}
+                  current={side === key}
+                  onSelect={() => setSide(key)}
+                />
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-col gap-1">
+            <h2
+              ref={screenHeading}
+              tabIndex={-1}
+              className="scroll-mt-24 text-xl font-bold tracking-tight outline-none sm:text-2xl"
+            >
+              {page.title}
+            </h2>
+            <p className="text-base text-muted-foreground">{page.hint}</p>
+          </div>
+          <PhotoPicker
+            t={t}
+            side={side}
+            photo={photos[side]}
+            onPhoto={addPhoto}
+            primary={!enough}
+          />
+          <Button
+            size="xl"
+            variant={enough ? "default" : "outline"}
+            disabled={!photos.front}
+            onClick={read}
           >
-            {page.title}
-          </h2>
-          <p className="text-base text-muted-foreground">{page.hint}</p>
-        </div>
-        <PhotoPicker t={t} photo={page.photo} onPhoto={page.setPhoto} />
-        <div className="flex flex-wrap gap-2">
-          {step.name === "front" && (
-            <Button disabled={!front} onClick={() => setStep({ name: "back" })}>
-              {t.next}
-            </Button>
-          )}
-          {step.name === "back" && (
-            <>
-              <Button disabled={!back} onClick={() => setStep({ name: "stamp" })}>
-                {t.next}
-              </Button>
-              <Button variant="outline" onClick={() => setStep({ name: "stamp" })}>
-                {t.skipBack}
-              </Button>
-            </>
-          )}
-          {step.name === "stamp" && (
-            <>
-              <Button disabled={!stamp} onClick={() => read(stamp)}>
-                {t.next}
-              </Button>
-              <Button variant="outline" onClick={() => read(null)}>
-                {t.skipStamp}
-              </Button>
-            </>
-          )}
+            {t.readNow}
+            <ArrowRight aria-hidden="true" />
+          </Button>
+          {privacy}
         </div>
         {tips}
-        {privacy}
-        {step.name === "front" && (
-          <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-input p-4">
-            <p className="flex items-center gap-2 text-base font-semibold">
-              <Sparkles aria-hidden="true" className="size-5 text-brand" />
-              {t.demoTitle}
-            </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Button variant="outline" onClick={() => readDemo("telmikind")}>
-                {t.demoBp}
-              </Button>
-              <Button variant="outline" onClick={() => readDemo("omee")}>
-                {t.demoAlert}
-              </Button>
-            </div>
-            <p className="text-sm text-muted-foreground">{t.demoNote}</p>
+        <div className={panelClass("flex flex-col gap-3 p-4 sm:p-6")}>
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <Sparkles aria-hidden="true" className="size-5 text-brand" />
+            {t.demoTitle}
+          </h2>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button variant="outline" onClick={() => readDemo("telmikind")}>
+              {t.demoBp}
+            </Button>
+            <Button variant="outline" onClick={() => readDemo("omee")}>
+              {t.demoAlert}
+            </Button>
           </div>
-        )}
+          <p className="text-sm text-muted-foreground">{t.demoNote}</p>
+        </div>
       </div>
     );
   }
@@ -315,7 +383,8 @@ export function ScanClient({
       "reading-more": t.readingMore,
     } as Record<string, string>;
     return (
-      <div ref={top} className={panelClass("flex scroll-mt-24 flex-col gap-4 p-6")}>
+      <div ref={top} className={panelClass("flex scroll-mt-24 flex-col gap-5 p-4 sm:p-6")}>
+        <ReadingPicture photo={photos.front} />
         <p role="status" className="flex items-center gap-3 text-xl font-semibold">
           <Loader2
             aria-hidden="true"
@@ -348,7 +417,7 @@ export function ScanClient({
         <h2
           ref={screenHeading}
           tabIndex={-1}
-          className="rounded-2xl border-2 border-status-warn bg-card p-4 text-base font-normal outline-none"
+          className="rounded-xl border-2 border-status-warn bg-status-warn-tint p-4 text-base font-normal outline-none"
         >
           {t.error}
         </h2>
@@ -429,6 +498,14 @@ function Confirm({
     { key: "expDate", label: t.expDate, placeholder: t.datePlaceholder },
   ];
 
+  // What needs the user's eyes comes first; what was read clearly can be skimmed. Decided by the
+  // reading, not by what is typed, so a box never jumps away while it is being corrected.
+  const unsure = (key: FieldKey) => (f[key]?.confidence ?? 0) < CHECK_BELOW;
+  const groups = [
+    { title: t.groupCheck, rows: rows.filter((r) => unsure(r.key)) },
+    { title: t.groupRead, rows: rows.filter((r) => !unsure(r.key)) },
+  ].filter((g) => g.rows.length);
+
   const best = [...reading.back, ...reading.front].sort((a, b) => b.confidence - a.confidence);
 
   // What the user confirmed, as the matcher's input (lib/ai/rerank.ts).
@@ -479,7 +556,15 @@ function Confirm({
     | { step: "done"; response: ScanMatchResponse; chosen: BrandCandidate | null }
   >({ step: "idle" });
 
+  const startOverButton = (
+    <Button size="xl" variant="outline" onClick={onStartOver}>
+      <RotateCcw aria-hidden="true" />
+      {t.startOver}
+    </Button>
+  );
+
   async function findMedicine() {
+    setEditing(false);
     setMatch({ step: "matching" });
     try {
       // POST: the medicine details go in the body, not the URL.
@@ -500,49 +585,52 @@ function Confirm({
     }
   }
 
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h2
-          ref={confirmHeading}
-          tabIndex={-1}
-          className="text-2xl font-bold tracking-tight outline-none"
-        >
-          {t.confirmTitle}
-        </h2>
-        <p className="text-base text-muted-foreground">{t.confirmIntro}</p>
-      </div>
+  const chosen = match.step === "done" ? match.chosen : null;
+  // With a result on screen the form folds into one line above it; `editing` opens it again.
+  const [editing, setEditing] = useState(false);
+  const editRef = useRef<HTMLDetailsElement>(null);
+  const edit = () => {
+    setEditing(true);
+    editRef.current?.scrollIntoView({ block: "start" });
+    editRef.current?.querySelector("summary")?.focus({ preventScroll: true });
+  };
 
-      <div className={panelClass("grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6")}>
-        {rows.map(({ key, label, multiline, placeholder }) => (
-          <ConfirmField
-            key={key}
-            label={label}
-            value={values[key]}
-            onChange={set(key)}
-            confidence={f[key]?.confidence ?? null}
-            multiline={multiline}
-            placeholder={placeholder}
-            t={t}
-          >
-            {key === "batchNo" &&
-              values.batchNo.trim() === readBatch &&
-              readBatch &&
-              (f.batchNo?.confidence ?? 0) < CHECK_BELOW && (
-                <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 text-base">
-                  <input
-                    type="checkbox"
-                    checked={batchChecked}
-                    onChange={(e) => setBatchChecked(e.target.checked)}
-                    className="size-6 accent-primary"
-                  />
-                  {t.batchChecked}
-                </label>
-              )}
-          </ConfirmField>
-        ))}
-      </div>
-
+  const form = (
+    <div className="flex flex-col gap-4">
+      {groups.map((group) => (
+        <section key={group.title} className={panelClass("flex flex-col gap-4 p-4 sm:p-6")}>
+          <h3 className="text-lg font-semibold">{group.title}</h3>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {group.rows.map(({ key, label, multiline, placeholder }) => (
+              <ConfirmField
+                key={key}
+                label={label}
+                value={values[key]}
+                onChange={set(key)}
+                confidence={f[key]?.confidence ?? null}
+                multiline={multiline}
+                placeholder={placeholder}
+                t={t}
+              >
+                {key === "batchNo" &&
+                  values.batchNo.trim() === readBatch &&
+                  readBatch &&
+                  (f.batchNo?.confidence ?? 0) < CHECK_BELOW && (
+                    <label className="flex min-h-12 w-fit cursor-pointer items-center gap-3 text-base">
+                      <input
+                        type="checkbox"
+                        checked={batchChecked}
+                        onChange={(e) => setBatchChecked(e.target.checked)}
+                        className="size-6 accent-primary"
+                      />
+                      {t.batchChecked}
+                    </label>
+                  )}
+              </ConfirmField>
+            ))}
+          </div>
+        </section>
+      ))}
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           size="xl"
@@ -551,47 +639,92 @@ function Confirm({
             !(values.brand.trim() || (nameAsRead && guesses.length)) || match.step === "matching"
           }
         >
-          <Search aria-hidden="true" />
+          <ShieldCheck aria-hidden="true" />
           {t.lookUp}
         </Button>
-        <Button size="xl" variant="outline" onClick={onStartOver}>
-          <RotateCcw aria-hidden="true" />
-          {t.startOver}
-        </Button>
+        {!chosen && startOverButton}
       </div>
+    </div>
+  );
 
-      {/* Screen readers announce the matching result when it arrives. */}
-      <div aria-live="polite" className="flex flex-col gap-4">
+  return (
+    <div className="flex flex-col gap-5">
+      {chosen ? (
+        <details
+          ref={editRef}
+          open={editing}
+          onToggle={(e) => setEditing(e.currentTarget.open)}
+          className="group scroll-mt-20"
+        >
+          <summary
+            className={panelClass(
+              "flex min-h-14 cursor-pointer list-none items-center gap-2 px-4 text-base font-semibold hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden",
+            )}
+          >
+            <ChevronDown
+              aria-hidden="true"
+              className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
+            {t.stripDetails}
+          </summary>
+          <div className="pt-4">{form}</div>
+        </details>
+      ) : (
+        <>
+          <div className="flex flex-col gap-1">
+            <h2
+              ref={confirmHeading}
+              tabIndex={-1}
+              className="scroll-mt-24 text-2xl font-bold tracking-tight outline-none"
+            >
+              {t.confirmTitle}
+            </h2>
+            <p className="text-base text-muted-foreground">{t.confirmIntro}</p>
+          </div>
+          {form}
+        </>
+      )}
+
+      {/* Screen readers announce the search and its failures; a result takes the focus instead. */}
+      <div aria-live="polite">
         {match.step === "matching" && (
           <p className="flex items-center gap-2 text-base">
-            <Loader2 aria-hidden="true" className="size-5 animate-spin" />
+            <Loader2
+              aria-hidden="true"
+              className="size-5 animate-spin motion-reduce:animate-none"
+            />
             {t.matching}
           </p>
         )}
         {match.step === "error" && <Notice kind="unknown">{t.matchError}</Notice>}
-        {match.step === "done" && (
-          <MatchResult
-            t={t}
-            tSearch={tSearch}
-            locale={locale}
-            response={match.response}
-            chosen={match.chosen}
-            onChoose={(chosen) => setMatch({ ...match, chosen })}
-            brandRead={values.brand}
-            stripIngredients={stripIngredients}
-            facts={facts}
-            tChecks={tChecks}
-            disclaimer={disclaimer}
-          />
-        )}
       </div>
+      {match.step === "done" && (
+        <MatchResult
+          t={t}
+          tSearch={tSearch}
+          locale={locale}
+          response={match.response}
+          chosen={match.chosen}
+          onChoose={(next) => {
+            setEditing(false);
+            setMatch({ ...match, chosen: next });
+          }}
+          onEdit={edit}
+          brandRead={values.brand}
+          stripIngredients={stripIngredients}
+          facts={facts}
+          tChecks={tChecks}
+          disclaimer={disclaimer}
+        />
+      )}
+      {chosen && startOverButton}
 
       {/* Explainability: what the reader saw and which image version each field came from. */}
       <details className={panelClass("group px-5 text-base")}>
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
           <ChevronDown
             aria-hidden="true"
-            className="size-5 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
           />
           {t.howWeRead}
         </summary>
@@ -639,6 +772,7 @@ function MatchResult({
   response,
   chosen,
   onChoose,
+  onEdit,
   brandRead,
   stripIngredients,
   facts,
@@ -651,6 +785,8 @@ function MatchResult({
   response: ScanMatchResponse;
   chosen: BrandCandidate | null;
   onChoose: (brand: BrandCandidate | null) => void;
+  /** Opens the strip's details above the result, to correct them. */
+  onEdit: () => void;
   brandRead: string;
   stripIngredients: Ingredient[];
   facts: StripFacts;
@@ -673,34 +809,42 @@ function MatchResult({
     const auto = response.status === "match" && response.brand.id === chosen.id;
     return (
       <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2 rounded-2xl border-2 border-brand/50 bg-card p-5 shadow-soft motion-safe:animate-in motion-safe:slide-in-from-bottom-2">
+        <div className={panelClass("flex flex-col gap-1 p-4 sm:p-6")}>
           <p className="text-base text-muted-foreground">{auto ? t.matchedTitle : t.youChose}</p>
           <p className="text-2xl font-bold tracking-tight">{chosen.name}</p>
-          {chosen.manufacturer && <p className="text-base">{chosen.manufacturer}</p>}
-          {auto && (
-            <p className="text-base">
-              {fill(t.matchSure, { percent: percent(response.confidence) })}
-            </p>
-          )}
+          <p className="text-base text-muted-foreground">
+            {[
+              chosen.manufacturer,
+              auto && fill(t.matchSure, { percent: percent(response.confidence) }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
           {chosen.discontinued && (
             <p className="text-sm text-muted-foreground">{t.discontinuedNote}</p>
           )}
           {option && <Evidence t={t} features={option.features} />}
-          <Button variant="outline" className="w-fit" onClick={() => onChoose(null)}>
+          <Button variant="outline" className="mt-1 w-fit" onClick={() => onChoose(null)}>
             {t.notThisOne}
           </Button>
         </div>
         <ResultCard
+          key={chosen.id}
           t={tChecks}
           locale={locale}
           disclaimer={disclaimer}
           input={{ ...facts, brandId: chosen.id, names: [...facts.names, chosen.name] }}
-        />
-        <BrandResult
-          t={tSearch}
-          locale={locale}
-          brandId={chosen.id}
-          stripIngredients={stripIngredients}
+          edit={{ label: t.editDetails, onEdit }}
+          savings={
+            <BrandResult
+              t={tSearch}
+              title={tChecks.genericTitle}
+              locale={locale}
+              brandId={chosen.id}
+              stripIngredients={stripIngredients}
+              strip={{ mrp: facts.mrp, packSize: facts.packSize }}
+            />
+          }
         />
       </section>
     );
@@ -715,7 +859,7 @@ function MatchResult({
     unsure: t.abstainUnsure,
   }[reason ?? "unsure"];
   return (
-    <section className="flex flex-col gap-3">
+    <section aria-live="polite" className="flex flex-col gap-3">
       {response.status === "abstain" && <Notice kind="unknown">{message}</Notice>}
       {response.options.length > 0 && (
         <>
@@ -756,7 +900,7 @@ function Evidence({ t, features }: { t: T; features: Features }) {
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
         <ChevronDown
           aria-hidden="true"
-          className="size-5 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
         />
         {t.evidenceTitle}
       </summary>
@@ -795,7 +939,7 @@ function ConfirmField(props: {
         {props.label}
         {unsure && (
           // Never colour alone: the amber border always comes with these words.
-          <span className="rounded-full border border-status-warn/50 bg-status-warn/15 px-2.5 py-0.5 text-sm font-medium text-foreground">
+          <span className="rounded-full border border-status-warn/50 bg-status-warn-tint px-2.5 py-0.5 text-sm font-medium text-status-warn">
             {props.t.lowConfidence}
           </span>
         )}

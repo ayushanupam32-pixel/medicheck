@@ -11,6 +11,8 @@
 | [demo-script.md](demo-script.md)               | 3-minute live demo, minute by minute                                      |
 | [viva-qa.md](viva-qa.md)                       | Likely examiner questions with short answers                              |
 | [definition-of-done.md](definition-of-done.md) | The brief's checklist, item by item, with evidence                        |
+| [design-system.md](design-system.md)           | Colours, type, spacing, components, motion rules                          |
+| [redesign/](redesign)                          | Before and after pictures of the December 2026 redesign                   |
 | [sus/](sus)                                    | Usability study kit: tasks, questionnaire (en/hi), scoring script         |
 
 ## Regenerating the pictures

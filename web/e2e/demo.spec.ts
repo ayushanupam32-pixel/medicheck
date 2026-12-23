@@ -27,9 +27,17 @@ test("blood-pressure demo: read, match, all checks, accessible at every step", a
   await expect(page.getByLabel("Expiry")).toHaveValue("05/2027");
   await expectAccessible(page);
 
-  await page.getByRole("button", { name: "Find a cheaper generic" }).click();
+  await page.getByRole("button", { name: "Check my medicine" }).click();
   await expect(page.getByText("Telmikind 40 Tablet").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Checks for this strip" })).toBeVisible();
+  // The verdict comes first and has the keyboard focus.
+  const verdict = page.getByRole("heading", { name: "No alerts found" });
+  await expect(verdict).toBeFocused();
+  await expect(verdict).toBeInViewport();
+  // The scanned MRP and count are used for the savings, not asked for again.
+  await expect(page.getByLabel("MRP printed on your strip (₹)")).toHaveValue("38.59");
+  await expect(page.getByLabel("How many in your strip")).toHaveValue("10");
+  await expect(page.getByText("Filled in from 2022 data")).toHaveCount(0);
   for (const row of ROWS) await expect(checkRow(page, row)).toBeVisible();
   await expect(checkRow(page, "Cheaper generic")).toContainText("Available");
   await expect(checkRow(page, "Batch safety")).toContainText("Nothing found");
@@ -53,9 +61,15 @@ test("quality-alert demo: the batch from a real CDSCO alert shows a red alert", 
   // "Please check": the user confirms it matches the strip.
   await page.getByLabel("Medicine name").fill("Omee");
   await page.getByLabel("It matches my strip").check();
-  await page.getByRole("button", { name: "Find a cheaper generic" }).click();
+  await page.getByRole("button", { name: "Check my medicine" }).click();
 
   await expect(page.getByText("Omee Capsule").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Government alert" })).toBeInViewport();
+  // With an alert, the checks come before the saving.
+  const top = (name: string) =>
+    page.getByRole("heading", { level: 2, name }).evaluate((e) => e.getBoundingClientRect().top);
+  await expect(page.getByText(/Save ₹/).first()).toBeVisible();
+  expect(await top("Checks for this strip")).toBeLessThan(await top("Cheaper generic"));
   const batch = checkRow(page, "Batch safety");
   await expect(batch).toContainText("Alert");
   await expect(batch).toContainText("25281124");

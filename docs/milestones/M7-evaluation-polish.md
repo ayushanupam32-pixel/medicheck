@@ -270,3 +270,26 @@ headings tighter shapes, like SF Pro Display) and **Anek Devanagari / Anek Tamil
 Tamil. All fonts are SIL OFL and served from our own site by `next/font` (no request to Google from
 the visitor's browser). The project was also renamed from DawaCheck to **Medicheck** in everything
 users see; the repository, the Vercel address and internal identifiers keep the old name.
+
+## Third redesign: Trust Blue, verdict first (2026-12-23)
+
+Look and flow only; the reader, matcher, checks and data are unchanged. Reference:
+`docs/design-system.md`; pictures: `docs/redesign/`.
+
+- **Verdict first.** The answer comes before the details and is on the first screen (it used to be 2.3
+  screens down on a phone). It is a summary of the five checks (`lib/checks/verdict.ts`), says "No alerts
+  found" and never "safe", and is never green if a check could not run.
+- **Fewer taps.** Front, back and stamp are one screen that moves on by itself; the name can be typed on
+  the home page; the scanned MRP and count are used for the saving instead of being asked again.
+- **One 3D scene** on the home page, with a still picture for reduced motion and weak phones.
+
+Results: 414 Vitest and 36 Playwright tests pass; all 18 demo strips give the expected result (run
+against a local production build). Lighthouse mobile: performance 100, accessibility 100 on all five
+pages (home was 94). No sideways scrolling at 320, 375, 640, 768 and 1440 px.
+
+Limits: not tried on a real phone; the new Hindi and Tamil texts need a native speaker; if only the
+text is doubled on a 375 px phone (not browser zoom), some pages scroll sideways a little.
+
+**Why was the first 3D version slow, and what fixed it?** The first drawing made the browser wait while
+the graphics card prepared its programs (530 ms blocked). `compileAsync` does that in the background and
+the still picture stays until it is ready: 20 ms.

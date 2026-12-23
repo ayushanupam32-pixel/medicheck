@@ -1,11 +1,9 @@
-"use client";
-
-// The five checks as a scroll card stack (Skiper UI skiper16, via StickyStack). Each card has its
-// own surface so the stack reads as five distinct things: marigold, ink, then three quieter cards.
+// The five checks, all visible at once: what each one answers and which government office the
+// answer comes from. (It used to be a scroll stack that took four screens to read.)
 
 import type { LucideIcon } from "lucide-react";
 import { Ban, IndianRupee, MapPin, PiggyBank, ShieldAlert } from "lucide-react";
-import { StickyStack } from "@/components/motion";
+import { panelClass } from "@/components/ui/field";
 
 type Item = { key: string; title: string; body: string; source: string };
 
@@ -17,41 +15,30 @@ const icons: Record<string, LucideIcon> = {
   kendra: MapPin,
 };
 
-// Card surfaces in stack order. The text colour is set with each surface so contrast holds in
-// both themes (the first two are the same in light and dark on purpose).
-const surfaces = [
-  "bg-primary text-primary-foreground",
-  "bg-brand-surface text-brand-surface-foreground ring-1 ring-white/12",
-  "bg-card text-card-foreground border border-border",
-  "bg-accent text-accent-foreground",
-  "bg-card text-card-foreground border border-border",
-];
-
 export function HomeChecks({ items }: { items: Item[] }) {
   return (
-    <StickyStack
-      items={items}
-      renderCard={(item, i) => {
-        const Icon = icons[item.key];
+    <ul className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-6">
+      {items.map(({ key, title, body, source }, i) => {
+        const Icon = icons[key];
         return (
-          <article
-            className={`flex min-h-64 flex-col justify-between gap-8 rounded-2xl p-7 shadow-lift sm:min-h-72 sm:p-10 ${surfaces[i % surfaces.length]}`}
+          <li
+            key={key}
+            // Two wide cards above three narrower ones; on a tablet the last one fills its row.
+            className={panelClass(
+              `flex gap-4 p-5 sm:p-6 ${i < 2 ? "lg:col-span-3" : "lg:col-span-2 lg:flex-col"} ${i === 4 ? "md:max-lg:col-span-2" : ""}`,
+            )}
           >
-            <div className="flex items-start justify-between gap-4">
-              <span className="flex size-16 items-center justify-center rounded-2xl bg-current/10 sm:size-20">
-                <Icon aria-hidden="true" className="size-8 sm:size-10" />
-              </span>
-              <span className="rounded-full border border-current/30 px-3 py-1 text-sm font-semibold">
-                {item.source}
-              </span>
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+              <Icon aria-hidden="true" className="size-6" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h3 className="text-xl font-semibold">{title}</h3>
+              <p className="text-base">{body}</p>
+              <p className="text-sm text-muted-foreground">{source}</p>
             </div>
-            <div className="flex flex-col gap-3">
-              <h3 className="text-2xl font-bold tracking-tight sm:text-4xl">{item.title}</h3>
-              <p className="max-w-[46ch] text-lg leading-relaxed opacity-90">{item.body}</p>
-            </div>
-          </article>
+          </li>
         );
-      }}
-    />
+      })}
+    </ul>
   );
 }

@@ -6,7 +6,7 @@
 import { useEffect, useId, useState } from "react";
 import NumberFlow from "@number-flow/react";
 import { AlertTriangle, CheckCircle2, CircleHelp, PiggyBank } from "lucide-react";
-import { inputClass, panelClass, Skeleton } from "@/components/ui/field";
+import { inputClass, panelClass, Skeleton, sourceLinkClass } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import type { Ingredient } from "@/lib/ai/extract";
 import { compositionDiffers } from "@/lib/ai/rerank";
@@ -39,7 +39,7 @@ export function BrandButton({
     <button
       type="button"
       onClick={onChoose}
-      className="flex min-h-12 w-full flex-col items-start gap-1 rounded-2xl border border-border bg-card p-4 text-left shadow-soft transition-[border-color,background-color,scale] hover:border-brand/60 hover:bg-accent/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.99] motion-reduce:transition-none"
+      className="flex min-h-12 w-full flex-col items-start gap-1 rounded-2xl border border-border bg-card p-4 text-left shadow-soft transition-[border-color,background-color,scale] hover:border-brand/60 hover:bg-accent/50 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.99] motion-reduce:transition-none"
     >
       <span className="text-lg font-semibold">{brand.name}</span>
       {brand.manufacturer && (
@@ -55,6 +55,9 @@ export function BrandButton({
   );
 }
 
+/** The MRP and count the user already gave (scanned or typed), so they are not asked again. */
+type StripPrice = { mrp: number | null; packSize: number | null };
+
 /**
  * Loads a brand's exact generics and shows the answer.
  * `stripIngredients`: what the user confirmed from the strip (scan only). If it disagrees with
@@ -65,11 +68,16 @@ export function BrandResult({
   locale,
   brandId,
   stripIngredients,
+  strip,
+  title,
 }: {
   t: T;
+  /** The block's heading, e.g. "Cheaper generic". */
+  title: string;
   locale: string;
   brandId: number;
   stripIngredients?: Ingredient[];
+  strip?: StripPrice;
 }) {
   const [state, setState] = useState<
     | { step: "loading"; brandId: number }
@@ -129,6 +137,8 @@ export function BrandResult({
       data={current.data}
       confirmed={current.confirmed}
       differs={current.differs}
+      strip={strip}
+      title={title}
       onConfirm={(confirmed) => setState({ ...current, confirmed })}
     />
   );
@@ -140,6 +150,8 @@ function Result({
   data,
   confirmed,
   differs = false,
+  strip,
+  title,
   onConfirm,
 }: {
   t: T;
@@ -147,11 +159,13 @@ function Result({
   data: GenericResponse;
   confirmed: boolean | null;
   differs?: boolean;
+  strip?: StripPrice;
+  title: string;
   onConfirm: (confirmed: boolean) => void;
 }) {
   const { brand, generics } = data;
   const ingredientList = (
-    <ul className="list-inside list-disc text-lg font-medium">
+    <ul className="list-inside list-disc text-base text-muted-foreground">
       {brand.ingredients.map((i) => (
         <li key={i.salt}>{formatIngredient(i)}</li>
       ))}
@@ -188,14 +202,15 @@ function Result({
   return (
     <section className="flex flex-col gap-4 motion-safe:animate-in motion-safe:slide-in-from-bottom-2">
       <div className="flex flex-col gap-1">
-        <h2 className="text-2xl font-bold tracking-tight">{brand.name}</h2>
+        <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
+        <p className="text-lg font-medium">{brand.name}</p>
         {ingredientList}
       </div>
 
       {generics.length === 0 ? (
         <Notice kind="na">{t.noGeneric}</Notice>
       ) : (
-        <GenericCard t={t} locale={locale} data={data} />
+        <GenericCard t={t} locale={locale} data={data} strip={strip} />
       )}
 
       <p className="flex gap-2 rounded-xl bg-muted p-4 text-base font-medium">
@@ -204,7 +219,7 @@ function Result({
       </p>
       <p className="text-sm text-muted-foreground">
         {t.source}:{" "}
-        <a href={data.source.url} target="_blank" rel="noreferrer" className="underline">
+        <a href={data.source.url} target="_blank" rel="noreferrer" className={sourceLinkClass}>
           {data.source.name}
         </a>
         {data.source.updatedOn &&
@@ -214,12 +229,31 @@ function Result({
   );
 }
 
-function GenericCard({ t, locale, data }: { t: T; locale: string; data: GenericResponse }) {
+function GenericCard({
+  t,
+  locale,
+  data,
+  strip,
+}: {
+  t: T;
+  locale: string;
+  data: GenericResponse;
+  strip?: StripPrice;
+}) {
   const { brand } = data;
   const generic = data.generics[0]; // cheapest exact match
-  // Starting values come from the 2022 dataset; the user corrects them from their own strip.
-  const [mrp, setMrp] = useState(brand.mrp2022 ? String(brand.mrp2022) : "");
-  const [size, setSize] = useState(brand.packSize ? String(brand.packSize) : "");
+  // In this order: what the user types here, what they already gave for this strip, and last the
+  // 2022 dataset (then a note asks them to correct it). A strip's count is a number of tablets or
+  // capsules, so it is not used for a pack sold by volume or weight.
+  const [typedMrp, setMrp] = useState<string | null>(null);
+  const [typedSize, setSize] = useState<string | null>(null);
+  const knownMrp = strip?.mrp ?? null;
+  const knownSize = brand.packUnit === "unit" ? (strip?.packSize ?? null) : null;
+  const text = (x: number | null | undefined) => (x ? String(x) : "");
+  const mrp = typedMrp ?? text(knownMrp ?? brand.mrp2022);
+  const size = typedSize ?? text(knownSize ?? brand.packSize);
+  const mrpFrom2022 = typedMrp === null && knownMrp === null && !!brand.mrp2022;
+  const sizeFrom2022 = typedSize === null && knownSize === null && !!brand.packSize;
   const [doses, setDoses] = useState("1");
   const ids = { mrp: useId(), size: useId(), doses: useId(), hint: useId() };
 
@@ -231,7 +265,7 @@ function GenericCard({ t, locale, data }: { t: T; locale: string; data: GenericR
   const rupees = (amount: number) => formatRupees(amount, `${locale}-IN`);
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border-2 border-status-ok bg-card p-5 shadow-soft">
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-soft sm:p-6">
       <p className="flex items-start gap-2 text-base">
         <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-status-ok" />
         {t.genericFound}
@@ -244,23 +278,25 @@ function GenericCard({ t, locale, data }: { t: T; locale: string; data: GenericR
       </div>
 
       <fieldset className="flex flex-col gap-3 rounded-xl bg-muted p-4">
-        <legend className="px-1 text-base font-semibold">{t.yourStrip}</legend>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <legend className="float-left mb-3 w-full text-base font-semibold">{t.yourStrip}</legend>
+        <div className="clear-both grid grid-cols-1 gap-3 sm:grid-cols-3">
           <NumberField
             id={ids.mrp}
             label={t.mrpLabel}
             value={mrp}
             onChange={setMrp}
-            describedBy={ids.hint}
+            describedBy={mrpFrom2022 ? ids.hint : undefined}
           />
           <NumberField id={ids.size} label={t.sizeLabel} value={size} onChange={setSize} />
           {brand.packUnit === "unit" && (
             <NumberField id={ids.doses} label={t.dosesLabel} value={doses} onChange={setDoses} />
           )}
         </div>
-        <p id={ids.hint} className="text-sm text-muted-foreground">
-          {t.mrp2022Hint}
-        </p>
+        {(mrpFrom2022 || sizeFrom2022) && (
+          <p id={ids.hint} className="text-sm text-muted-foreground">
+            {mrpFrom2022 ? t.mrp2022Hint : t.size2022Hint}
+          </p>
+        )}
       </fieldset>
 
       {!savings ? (
@@ -269,8 +305,8 @@ function GenericCard({ t, locale, data }: { t: T; locale: string; data: GenericR
         <p className="text-base font-medium">{t.notCheaper}</p>
       ) : (
         <div className="flex flex-col gap-1">
-          <p className="flex items-center gap-2 text-3xl font-bold text-status-ok">
-            <PiggyBank aria-hidden="true" className="size-8 shrink-0" />
+          <p className="flex items-center gap-2 text-2xl font-bold text-status-ok">
+            <PiggyBank aria-hidden="true" className="size-7 shrink-0" />
             <SavingText
               template={savings.perMonth !== null ? t.saveMonth : t.savePack}
               amount={savings.perMonth ?? savings.perPack}
@@ -324,8 +360,8 @@ function NumberField(props: {
 export function Notice({ kind, children }: { kind: "unknown" | "na"; children: React.ReactNode }) {
   return (
     <p
-      className={`flex gap-3 rounded-2xl border-2 bg-card p-4 text-base ${
-        kind === "unknown" ? "border-status-warn" : "border-status-na"
+      className={`flex gap-3 rounded-2xl border-2 p-4 text-base ${
+        kind === "unknown" ? "border-status-warn bg-status-warn-tint" : "border-status-na bg-card"
       }`}
     >
       <CircleHelp

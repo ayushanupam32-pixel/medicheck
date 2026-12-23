@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import dynamic from "next/dynamic";
 import { Lock, LocateFixed, Map as MapIcon, Navigation, Phone } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { inputClass, panelClass, Skeleton } from "@/components/ui/field";
+import { inputClass, panelClass, Skeleton, sourceLinkClass } from "@/components/ui/field";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { cellsAround } from "@/lib/geo/geohash";
 import {
@@ -127,17 +127,23 @@ export function KendraFinder({ t, locale }: { t: T; locale: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
-        <div className="grid items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr]">
-          <div className={panelClass("flex flex-col justify-center gap-3 p-5")}>
+        <div
+          className={panelClass(
+            "grid items-end gap-4 p-4 sm:grid-cols-[1fr_auto_1fr] sm:gap-6 sm:p-6",
+          )}
+        >
+          <div>
             <Button onClick={useMyLocation} size="xl" className="w-full">
               <LocateFixed aria-hidden="true" />
               {t.useLocation}
             </Button>
           </div>
-          <p className="self-center text-center text-base font-medium text-muted-foreground">
-            {t.or}
+          <p className="flex items-center gap-3 text-base font-medium text-muted-foreground">
+            <span aria-hidden="true" className="h-px flex-1 bg-border sm:hidden" />
+            <span className="sm:pb-4">{t.or}</span>
+            <span aria-hidden="true" className="h-px flex-1 bg-border sm:hidden" />
           </p>
-          <form onSubmit={usePin} className={panelClass("flex flex-col gap-2 p-5")}>
+          <form onSubmit={usePin} className="flex flex-col gap-2">
             <label htmlFor={pinId} className="text-base font-semibold">
               {t.pinLabel}
             </label>
@@ -150,9 +156,11 @@ export function KendraFinder({ t, locale }: { t: T; locale: string }) {
                 autoComplete="postal-code"
                 pattern="[1-9][0-9]{5}"
                 maxLength={6}
-                className={inputClass({ className: "tabular min-w-0 flex-1 tracking-widest" })}
+                className={inputClass({
+                  className: "tabular min-h-14 min-w-0 flex-1 tracking-widest",
+                })}
               />
-              <Button type="submit" variant="outline">
+              <Button type="submit" size="xl" variant="outline">
                 {t.pinSubmit}
               </Button>
             </div>
@@ -184,7 +192,7 @@ export function KendraFinder({ t, locale }: { t: T; locale: string }) {
         )}
 
         {state.step === "message" && (
-          <p className="rounded-2xl border-2 border-status-warn bg-card p-4 text-base">
+          <p className="rounded-xl border-2 border-status-warn bg-status-warn-tint p-4 text-base">
             {state.text}
           </p>
         )}
@@ -193,7 +201,7 @@ export function KendraFinder({ t, locale }: { t: T; locale: string }) {
           <>
             {state.origin.approximate && <p className="text-base">{t.pinApprox}</p>}
             {!state.result.anyNearby && (
-              <p className="rounded-2xl border-2 border-status-warn bg-card p-4 text-base font-medium">
+              <p className="rounded-xl border-2 border-status-warn bg-status-warn-tint p-4 text-base font-medium">
                 {t.noneNearby}
               </p>
             )}
@@ -201,7 +209,7 @@ export function KendraFinder({ t, locale }: { t: T; locale: string }) {
             <ol className="flex flex-col gap-3 motion-safe:animate-in motion-safe:slide-in-from-bottom-2">
               {state.result.kendras.map((k, i) => (
                 <li key={k.code} className={panelClass("flex flex-col gap-2 p-5")}>
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                     <span className="flex items-center gap-3 text-lg font-semibold">
                       <span
                         aria-hidden="true"
@@ -222,7 +230,7 @@ export function KendraFinder({ t, locale }: { t: T; locale: string }) {
                   {k.precision === "pincode" && (
                     <p className="text-sm text-muted-foreground">{t.approxLocation}</p>
                   )}
-                  <div className="flex flex-wrap gap-2 pt-1">
+                  <div className="grid gap-2 pt-1 sm:grid-cols-2">
                     {k.phone && (
                       <a
                         href={`tel:+91${k.phone}`}
@@ -272,7 +280,7 @@ export function KendraFinder({ t, locale }: { t: T; locale: string }) {
                 href="https://janaushadhi.gov.in/near-by-kendra"
                 target="_blank"
                 rel="noreferrer"
-                className="underline"
+                className={sourceLinkClass}
               >
                 janaushadhi.gov.in
               </a>

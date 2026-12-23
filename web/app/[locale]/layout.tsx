@@ -12,14 +12,19 @@ import "../globals.css";
 // Its optical-size axis gives big headings tighter "display" shapes automatically, as SF Pro
 // Display does. Hindi and Tamil: Anek (Ek Type, Mumbai; SIL OFL), which San Francisco and Inter
 // don't cover. next/font downloads the files at build time and serves them from our own site:
-// no request to Google from the visitor's browser.
+// no request to Google from the visitor's browser. Anek is not preloaded: the browser fetches it only
+// when a page has Hindi or Tamil text on it (preloading cost English readers about 900 KB).
 const inter = Inter({ subsets: ["latin"], axes: ["opsz"], variable: "--font-inter" });
 const anekDevanagari = Anek_Devanagari({
   subsets: ["devanagari"],
-  axes: ["wdth"],
+  preload: false,
   variable: "--font-anek-devanagari",
 });
-const anekTamil = Anek_Tamil({ subsets: ["tamil"], axes: ["wdth"], variable: "--font-anek-tamil" });
+const anekTamil = Anek_Tamil({
+  subsets: ["tamil"],
+  preload: false,
+  variable: "--font-anek-tamil",
+});
 
 // Pre-render /en, /hi and /ta at build time so pages are served as static files.
 export function generateStaticParams() {
@@ -38,8 +43,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   // The browser's toolbar colour follows the theme (the page background in each).
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfaf7" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1022" },
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#111a2b" },
   ],
 };
 

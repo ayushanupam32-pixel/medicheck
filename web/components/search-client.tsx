@@ -113,7 +113,7 @@ export function SearchClient({
       </form>
 
       {/* Screen readers announce every change in this region. */}
-      <div aria-live="polite" className="flex flex-col gap-4">
+      <div aria-live="polite" className="flex flex-col gap-4 empty:hidden">
         {state.step === "searching" && (
           <div role="status" className="flex flex-col gap-2">
             <span className="sr-only">{t.searching}</span>
@@ -143,17 +143,14 @@ export function SearchClient({
         )}
 
         {state.step === "result" && (
-          <>
-            <TypedChecks
-              key={state.brand.id}
-              t={t}
-              tChecks={tChecks}
-              disclaimer={disclaimer}
-              locale={locale}
-              brand={state.brand}
-            />
-            <BrandResult t={t} locale={locale} brandId={state.brand.id} />
-          </>
+          <TypedChecks
+            key={state.brand.id}
+            t={t}
+            tChecks={tChecks}
+            disclaimer={disclaimer}
+            locale={locale}
+            brand={state.brand}
+          />
         )}
       </div>
 
@@ -190,6 +187,9 @@ function TypedChecks({
     ? mfg.trim().replace(/^(\d{2})\/(\d{4})$/, "$2-$1")
     : null;
 
+  const price = Number(mrp.replace(/[^\d.]/g, "")) || null;
+  const packSize = Number(count.replace(/[^\d]/g, "")) || null;
+
   const inputs: [keyof typeof ids, string, string, (v: string) => void, string?][] = [
     ["batch", t.batchLabel, batch, setBatch],
     ["mrp", t.checkMrpLabel, mrp, setMrp, "decimal"],
@@ -198,10 +198,16 @@ function TypedChecks({
   ];
   return (
     <section className="flex flex-col gap-4">
-      <div className={panelClass("flex flex-col gap-3 p-5")}>
-        <h2 className="text-2xl font-bold tracking-tight">{t.stripTitle}</h2>
-        <p className="text-base">{t.stripHint}</p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className={panelClass("flex flex-col gap-3 p-4 sm:p-6")}>
+        <div className="flex flex-col">
+          <p className="text-2xl font-bold tracking-tight">{brand.name}</p>
+          {brand.manufacturer && (
+            <p className="text-base text-muted-foreground">{brand.manufacturer}</p>
+          )}
+        </div>
+        <h2 className="border-t border-border pt-3 text-lg font-semibold">{t.stripTitle}</h2>
+        <p className="text-base text-muted-foreground">{t.stripHint}</p>
+        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
           {inputs.map(([key, label, value, set, mode]) => (
             <div key={key} className="flex flex-col gap-1">
               <label htmlFor={ids[key]} className="text-base font-semibold">
@@ -233,10 +239,19 @@ function TypedChecks({
           batchConfidence: batch.trim() ? 1 : 0,
           names: [brand.name],
           manufacturer: brand.manufacturer,
-          mrp: Number(mrp.replace(/[^\d.]/g, "")) || null,
-          packSize: Number(count.replace(/[^\d]/g, "")) || null,
+          mrp: price,
+          packSize,
           mfgDate,
         }}
+        savings={
+          <BrandResult
+            title={tChecks.genericTitle}
+            t={t}
+            locale={locale}
+            brandId={brand.id}
+            strip={{ mrp: price, packSize }}
+          />
+        }
       />
     </section>
   );

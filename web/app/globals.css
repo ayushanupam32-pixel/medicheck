@@ -18,28 +18,17 @@
   --color-status-warn: var(--status-warn);
   --color-status-alert: var(--status-alert);
   --color-status-na: var(--status-na);
-  /* Marigold for text and icons on the page: deep enough for 4.5:1 in light mode. */
+  --color-status-ok-tint: var(--status-ok-tint);
+  --color-status-warn-tint: var(--status-warn-tint);
+  --color-status-alert-tint: var(--status-alert-tint);
+  --color-stage: var(--stage);
+  /* Blue for links and icons on the page. */
   --color-brand: var(--brand);
-  --color-brand-surface: var(--brand-surface);
-  --color-brand-surface-foreground: var(--brand-surface-foreground);
   /* Shadows tinted with the page's own hue, never pure black (design system). */
   --shadow-soft:
     0 1px 2px hsl(var(--shadow-color) / 0.06), 0 8px 24px -12px hsl(var(--shadow-color) / 0.14);
   --shadow-lift:
     0 2px 4px hsl(var(--shadow-color) / 0.06), 0 18px 40px -16px hsl(var(--shadow-color) / 0.22);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -56,111 +45,94 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* 8 px controls, 12 px cards: two radii for the whole app. */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 0.75rem;
+  /* Body 17 px, small print 15 px (in rem, so large text and browser zoom scale both). */
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
 }
 
 :root {
   /*
-   * Medicheck design tokens: "Ink + Marigold" (chosen by the user on 2026-10-26). Deep ink blue
-   * for text and the hero stage, marigold as the one accent (Indian marigold: warm, festive,
-   * memorable). Marigold is a FILL colour (buttons, highlights) with ink text on it; text and
-   * icons on the page use --brand, a deeper marigold that passes 4.5:1. Status colours are
-   * separate: the warning colour is a rust orange so it never reads as the brand colour, and all
-   * status colours always come with an icon and words.
+   * Medicheck design tokens: "Trust Blue" (approved by the user on 2026-12-23). Blue is only ever
+   * the brand and the buttons, never a result, so green, amber and red stay free to mean
+   * something. Each status has a strong colour (text, icons, borders) and a tint (surfaces); every
+   * pair passes 4.5:1, and a status always comes with an icon and words. Reference with all the
+   * values and rules: docs/design-system.md.
    *
-   * Corner rule, used everywhere: controls (buttons, inputs, links) rounded-lg; panels and cards
-   * rounded-2xl; boxes nested inside a panel, icon tiles and menus rounded-xl; chips rounded-full.
+   * Corner rule, used everywhere: inputs, links and small buttons 8 px (rounded-lg); cards, panels
+   * and big buttons 12 px (rounded-xl / 2xl); chips rounded-full.
    */
-  --background: oklch(0.984 0.005 85);
-  --foreground: oklch(0.21 0.05 270);
-  --card: oklch(0.997 0.003 85);
-  --card-foreground: oklch(0.21 0.05 270);
-  --popover: oklch(0.997 0.003 85);
-  --popover-foreground: oklch(0.21 0.05 270);
-  --primary: oklch(0.79 0.16 72);
-  --primary-foreground: oklch(0.2 0.05 270);
-  --brand: oklch(0.52 0.13 58);
-  --secondary: oklch(0.95 0.012 85);
-  --secondary-foreground: oklch(0.25 0.05 270);
-  --muted: oklch(0.955 0.009 85);
-  --muted-foreground: oklch(0.45 0.035 270);
-  --accent: oklch(0.95 0.045 82);
-  --accent-foreground: oklch(0.33 0.08 58);
-  --destructive: oklch(0.53 0.2 25);
-  --border: oklch(0.9 0.012 85);
-  /* Input borders need 3:1 against the page (WCAG 1.4.11), so they are darker than --border. */
-  --input: oklch(0.6 0.035 270);
-  --ring: oklch(0.62 0.15 65);
-  --status-ok: oklch(0.5 0.13 155);
-  --status-warn: oklch(0.57 0.17 42);
-  --status-alert: oklch(0.52 0.2 25);
-  --status-na: oklch(0.52 0.02 270);
-  /* The hero stage: deep ink in both themes, with marigold and indigo light. */
-  --brand-surface: oklch(0.22 0.065 272);
-  --brand-surface-foreground: oklch(0.97 0.012 85);
-  --shadow-color: 250 45% 20%;
-  --chart-1: oklch(0.79 0.16 72);
-  --chart-2: oklch(0.52 0.13 58);
-  --chart-3: oklch(0.45 0.12 272);
-  --chart-4: oklch(0.45 0.035 270);
-  --chart-5: oklch(0.7 0.02 270);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.97 0.008 85);
-  --sidebar-foreground: oklch(0.21 0.05 270);
-  --sidebar-primary: oklch(0.79 0.16 72);
-  --sidebar-primary-foreground: oklch(0.2 0.05 270);
-  --sidebar-accent: oklch(0.95 0.045 82);
-  --sidebar-accent-foreground: oklch(0.33 0.08 58);
-  --sidebar-border: oklch(0.9 0.012 85);
-  --sidebar-ring: oklch(0.62 0.15 65);
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --brand: #1d4ed8;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #dbeafe;
+  --accent-foreground: #1e3a8a;
+  --destructive: #b91c1c;
+  --border: #e2e8f0;
+  /* Input borders need 3:1 against the page (WCAG 1.4.11), so they are stronger than --border. */
+  --input: #64748b;
+  --ring: #1d4ed8;
+  --status-ok: #047857;
+  --status-ok-tint: #ecfdf5;
+  --status-warn: #92400e;
+  --status-warn-tint: #fffbeb;
+  --status-alert: #b91c1c;
+  --status-alert-tint: #fef2f2;
+  --status-na: #475569;
+  /* The soft light behind the hero's 3D strip. */
+  --stage: #e3edff;
+  --shadow-color: 217 45% 25%;
 }
 
 .dark {
-  --background: oklch(0.165 0.042 272);
-  --foreground: oklch(0.95 0.012 270);
-  --card: oklch(0.205 0.048 272);
-  --card-foreground: oklch(0.95 0.012 270);
-  --popover: oklch(0.23 0.05 272);
-  --popover-foreground: oklch(0.95 0.012 270);
-  --primary: oklch(0.83 0.155 76);
-  --primary-foreground: oklch(0.19 0.05 272);
-  --brand: oklch(0.83 0.155 76);
-  --secondary: oklch(0.26 0.05 272);
-  --secondary-foreground: oklch(0.93 0.012 270);
-  --muted: oklch(0.245 0.048 272);
-  --muted-foreground: oklch(0.77 0.025 270);
-  --accent: oklch(0.29 0.06 272);
-  --accent-foreground: oklch(0.9 0.08 80);
-  --destructive: oklch(0.72 0.18 22);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 34%);
-  --ring: oklch(0.83 0.155 76);
-  --status-ok: oklch(0.78 0.15 155);
-  --status-warn: oklch(0.76 0.15 48);
-  --status-alert: oklch(0.72 0.18 22);
-  --status-na: oklch(0.72 0.02 270);
-  --brand-surface: oklch(0.21 0.06 272);
-  --brand-surface-foreground: oklch(0.97 0.012 85);
-  --shadow-color: 260 60% 3%;
-  --chart-1: oklch(0.83 0.155 76);
-  --chart-2: oklch(0.7 0.12 70);
-  --chart-3: oklch(0.6 0.12 272);
-  --chart-4: oklch(0.77 0.025 270);
-  --chart-5: oklch(0.55 0.02 270);
-  --sidebar: oklch(0.205 0.048 272);
-  --sidebar-foreground: oklch(0.95 0.012 270);
-  --sidebar-primary: oklch(0.83 0.155 76);
-  --sidebar-primary-foreground: oklch(0.19 0.05 272);
-  --sidebar-accent: oklch(0.29 0.06 272);
-  --sidebar-accent-foreground: oklch(0.9 0.08 80);
-  --sidebar-border: oklch(1 0 0 / 11%);
-  --sidebar-ring: oklch(0.83 0.155 76);
+  /* Calm slate, no glow: the same roles, lightened so every pair still passes 4.5:1. */
+  --background: #111a2b;
+  --foreground: #e8eef7;
+  --card: #1a2538;
+  --card-foreground: #e8eef7;
+  --popover: #1f2c42;
+  --popover-foreground: #e8eef7;
+  --primary: #8db2fb;
+  --primary-foreground: #0b1730;
+  --brand: #9dbdfc;
+  --secondary: #223048;
+  --secondary-foreground: #e8eef7;
+  --muted: #223048;
+  --muted-foreground: #b4c0d1;
+  --accent: #243a63;
+  --accent-foreground: #d5e3ff;
+  --destructive: #ff9a92;
+  --border: #2f3d55;
+  /* Input borders need 3:1 against the page (WCAG 1.4.11), so they are stronger than --border. */
+  --input: #8594ab;
+  --ring: #9dbdfc;
+  --status-ok: #5fd3a2;
+  --status-ok-tint: #12322b;
+  --status-warn: #f5b85b;
+  --status-warn-tint: #3a2c14;
+  --status-alert: #ff9a92;
+  --status-alert-tint: #42201f;
+  --status-na: #a9b6c8;
+  /* The soft light behind the hero's 3D strip. */
+  --stage: #22345a;
+  --shadow-color: 220 60% 4%;
 }
 
 @layer base {
@@ -178,6 +150,8 @@
     color-scheme: dark;
   }
   body {
+    /* With very large text a long word may be wider than a phone: break it, never spill over. */
+    overflow-wrap: break-word;
     @apply bg-background text-foreground;
     text-rendering: optimizeLegibility;
   }
@@ -260,35 +234,14 @@
     animation: dc-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
     animation-delay: calc(var(--i, 0) * 70ms + 60ms);
   }
-  /* A word sliding up from behind a mask (its parent has overflow: hidden). */
-  .rise-word {
-    display: inline-block;
-    animation: dc-word 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: calc(var(--i, 0) * 55ms + 120ms);
+  /* The light that passes over a strip while it is being read. */
+  .scan-line {
+    animation: dc-scan 2.6s ease-in-out infinite alternate;
   }
-  /* The hand-drawn underline under the highlighted words (idea from Skiper UI's skiper19). */
-  .draw-line {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: dc-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) forwards;
-    animation-delay: 0.85s;
-  }
-  /* Slow drifting light behind the hero. */
-  .aurora {
-    animation: dc-drift 16s ease-in-out infinite alternate;
-  }
-  .aurora-2 {
-    animation: dc-drift 21s ease-in-out infinite alternate-reverse;
-  }
-  /* The live-check rows tick in one after another. */
-  .tick-in {
-    animation: dc-tick 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-    animation-delay: calc(var(--i, 0) * 260ms + 900ms);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .draw-line {
-    stroke-dasharray: none;
+  /* The verdict's icon draws itself once. 80 is longer than any of the icons' lines. */
+  .verdict-icon :is(path, circle) {
+    stroke-dasharray: 80;
+    animation: dc-draw 0.9s ease-out both;
   }
 }
 
@@ -298,29 +251,30 @@
     translate: 0 1.25rem;
   }
 }
-@keyframes dc-word {
+@keyframes dc-scan {
   from {
-    translate: 0 105%;
-    opacity: 0;
+    top: 4%;
+  }
+  to {
+    top: 94%;
   }
 }
 @keyframes dc-draw {
-  to {
-    stroke-dashoffset: 0;
+  from {
+    stroke-dashoffset: 80;
   }
 }
-@keyframes dc-drift {
-  from {
-    transform: translate3d(-6%, -4%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(8%, 6%, 0) scale(1.15);
-  }
+
+/* The strip drawing that turns over in the scan steps (components/strip-art.tsx). */
+.strip-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
 }
-@keyframes dc-tick {
-  from {
-    opacity: 0;
-    scale: 0.92;
-    translate: 0 0.5rem;
+.strip-3d > * {
+  backface-visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip-3d {
+    transition: none;
   }
 }

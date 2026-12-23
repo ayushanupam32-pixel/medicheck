@@ -16,8 +16,8 @@ async function main() {
   const page = await browser.newPage({ ...devices["Pixel 7"] });
   let n = 0;
   const shot = async (name: string) => {
-    // Let entrance animations finish (the hero's words and live check take about 2 s); endless
-    // ones (the drifting lights) are skipped, or this would never return.
+    // Let entrance animations finish (results rising, the verdict icon); endless
+    // ones (the line of light while reading) are skipped, or this would never return.
     await page.waitForTimeout(300);
     await page.evaluate(() =>
       Promise.all(
@@ -46,7 +46,7 @@ async function main() {
   await shot("reading");
   await page.getByRole("heading", { name: "Check what we read" }).waitFor({ timeout: 90_000 });
   await shot("confirm");
-  await page.getByRole("button", { name: "Find a cheaper generic" }).click();
+  await page.getByRole("button", { name: "Check my medicine" }).click();
   await page.getByRole("heading", { name: "Checks for this strip" }).waitFor({ timeout: 60_000 });
   await show(page, "This looks like:");
   await shot("match");
@@ -62,7 +62,7 @@ async function main() {
   await page.getByLabel("Medicine name").fill("Omee");
   const box = page.getByLabel("It matches my strip");
   if (await box.isVisible()) await box.check();
-  await page.getByRole("button", { name: "Find a cheaper generic" }).click();
+  await page.getByRole("button", { name: "Check my medicine" }).click();
   await page.getByRole("heading", { name: "Checks for this strip" }).waitFor({ timeout: 60_000 });
   await show(page, "Batch safety");
   await shot("alert");

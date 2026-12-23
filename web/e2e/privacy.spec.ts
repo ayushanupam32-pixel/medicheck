@@ -35,12 +35,14 @@ test("a photo scan uploads no image: only small JSON to our own API", async ({ p
   const ownHost = new URL(baseURL!).host;
 
   await openPage(page, "/en/scan");
-  for (const photo of ["front.jpg", "back.jpg", "stamp.jpg"]) {
+  for (const [i, photo] of ["front.jpg", "back.jpg", "stamp.jpg"].entries()) {
+    // The screen moves on to the next photo by itself.
+    await expect(page.getByRole("heading", { name: `Step ${i + 1} of 3` })).toBeVisible();
     await page.locator('input[type="file"]:not([capture])').setInputFiles(resolve(STRIP, photo));
-    await page.getByRole("button", { name: "Next", exact: true }).click();
   }
+  await page.getByRole("button", { name: "Read my strip" }).click();
   await expect(page.getByRole("heading", { name: "Check what we read" })).toBeVisible();
-  await page.getByRole("button", { name: "Find a cheaper generic" }).click();
+  await page.getByRole("button", { name: "Check my medicine" }).click();
   await expect(page.getByRole("heading", { name: "Checks for this strip" })).toBeVisible();
   await expect(page.getByText("Telmikind 40 Tablet").first()).toBeVisible();
 

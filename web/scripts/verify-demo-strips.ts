@@ -1,6 +1,6 @@
 // Checks every strip in demo/strips.json through the real website, the way a person would use
 // it: choose the front, back and stamp photos from the gallery, wait for the reading, then
-// "Find a cheaper generic", and read the result card. Writes demo/VERIFIED.md.
+// "Check my medicine", and read the result card. Writes demo/VERIFIED.md.
 // Run (from web/): pnpm exec tsx scripts/verify-demo-strips.ts [base URL]
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -39,9 +39,10 @@ const STATUS = [
   "Couldn't check",
 ];
 
-async function choose(page: Page, file: string) {
+/** The screen moves on by itself after each photo; wait for the step so none lands in the wrong slot. */
+async function choose(page: Page, step: number, file: string) {
+  await page.getByRole("heading", { name: new RegExp(`^Step ${step} of 3`) }).waitFor();
   await page.locator('input[type="file"]:not([capture])').setInputFiles(file);
-  await page.getByRole("button", { name: "Next", exact: true }).click();
 }
 
 async function check(page: Page, s: Strip): Promise<Outcome> {
@@ -59,9 +60,10 @@ async function check(page: Page, s: Strip): Promise<Outcome> {
     tries: 1,
   };
   await page.goto(`${BASE}/en/scan`);
-  await choose(page, join(dir, "front.jpg"));
-  await choose(page, join(dir, "back.jpg"));
-  await choose(page, join(dir, "stamp.jpg"));
+  await choose(page, 1, join(dir, "front.jpg"));
+  await choose(page, 2, join(dir, "back.jpg"));
+  await choose(page, 3, join(dir, "stamp.jpg"));
+  await page.getByRole("button", { name: "Read my strip" }).click();
   await page.getByRole("heading", { name: "Check what we read" }).waitFor({ timeout: 120_000 });
   const how = (await page.getByText(/Read in [\d.]+ seconds/).textContent()) ?? "";
   out.seconds = Number(/([\d.]+)/.exec(how)?.[1] ?? 0);
@@ -78,7 +80,7 @@ async function check(page: Page, s: Strip): Promise<Outcome> {
     await tick.check();
     out.tickedBatch = true;
   }
-  await page.getByRole("button", { name: "Find a cheaper generic" }).click();
+  await page.getByRole("button", { name: "Check my medicine" }).click();
 
   const matched = page.getByText("This looks like:");
   const abstained = page.getByText(
@@ -151,7 +153,7 @@ async function main() {
   await page.goto(`${BASE}/en/scan`);
   await page.getByRole("button", { name: "Demo: blood-pressure strip" }).click();
   await page.getByRole("heading", { name: "Check what we read" }).waitFor({ timeout: 180_000 });
-  await page.getByRole("button", { name: "Find a cheaper generic" }).click();
+  await page.getByRole("button", { name: "Check my medicine" }).click();
   await page.getByRole("heading", { name: "Checks for this strip" }).waitFor({ timeout: 120_000 });
   const results: Outcome[] = [];
   for (const s of strips) {
@@ -191,7 +193,7 @@ async function main() {
     "# Demo strips: verified on the website",
     "",
     `Checked ${new Date().toISOString().slice(0, 10)} on ${BASE} by \`web/scripts/verify-demo-strips.ts\`:`,
-    'front, back and stamp chosen from the gallery, then "Find a cheaper generic", like a user,',
+    'front, back and stamp chosen from the gallery, then "Check my medicine", like a user,',
     "after one warm-up read with the in-app demo button (as `README.md` says to do before a demo).",
     "",
     "| Strip | Name read | Matched to | Generic | Batch | Fair price | Banned | Read in | Tries | OK |",
