@@ -521,7 +521,7 @@ tests were clean), and the checker now prints it.
 not connect to cdscoonline.gov.in (it answers from this Mac). All data, including the safety alerts, is still
 from 2026-10-25.
 
-Next.js 16.4.2 has 7 published advisories (moderate), fixed in 16.4.5: upgrade separately.
+Next.js upgraded from 16.4.2 to 16.4.6 on 2026-12-25 (7 moderate advisories fixed).
 
 ## Exact next steps
 
