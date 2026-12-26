@@ -293,3 +293,29 @@ text is doubled on a 375 px phone (not browser zoom), some pages scroll sideways
 **Why was the first 3D version slow, and what fixed it?** The first drawing made the browser wait while
 the graphics card prepared its programs (530 ms blocked). `compileAsync` does that in the background and
 the still picture stays until it is ready: 20 ms.
+
+## The story page, `/story` (2026-12-26)
+
+A scroll-driven introduction for presentations and curious visitors, linked from the home page ("See the
+story"), in all three languages. The home page stays the quick way to a scan.
+
+- **The picture is code.** `lib/story/street-scene.ts` draws a rainy street with Canvas 2D: someone with a
+  lantern walks to a medicine shop, the rain stops, the lamps come on and the notices on the walls, there
+  all along, become readable. That is the idea of Medicheck. No video, images or 3D library.
+- **One number drives everything.** The scroll position becomes a progress from 0 to 1
+  (`lib/story/timeline.ts`); each part (rain, lamps, warmth, five texts) has its own range of it, softened
+  with `smoothstep`. A critically damped spring follows the scroll, so it is smooth but never overshoots.
+- **Still by default.** Phones, reduced motion, no JavaScript and text too large for one screen get a still
+  picture with all the text below it. Motion is only added where it is welcome and fits.
+- **A live proof of privacy.** The page reads a demo strip in the visitor's browser with the scan page's
+  own code, and still does so with the internet switched off.
+- **Real numbers only.** Prices are the Telmikind 40 example; counts come from the `data_sources` table.
+- Lenis (MIT, 1.3.32) smooths the mouse wheel on this page only.
+
+Results: 422 Vitest and 47 Playwright tests pass. Lighthouse mobile (English and Tamil): performance 100,
+accessibility 100. 60 frames a second while scrolling on the development Mac.
+
+Limits: not tried on a real phone or a slow laptop; the Hindi and Tamil texts need a native speaker.
+
+**Why a spring and not the raw scroll position?** A mouse wheel moves in jumps. The spring turns them into
+one movement; "critically damped" means as fast as possible without swinging past the target.

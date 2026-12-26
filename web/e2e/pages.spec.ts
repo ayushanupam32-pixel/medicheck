@@ -5,7 +5,7 @@
 import { test } from "@playwright/test";
 import { expectAccessible } from "./helpers";
 
-const paths = ["", "/scan", "/search", "/kendras", "/about"];
+const paths = ["", "/scan", "/search", "/kendras", "/about", "/story"];
 
 for (const locale of ["en", "hi", "ta"]) {
   for (const path of paths) {

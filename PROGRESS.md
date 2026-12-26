@@ -1,7 +1,7 @@
 # Medicheck progress
 
-Last updated: 2026-12-23 (third redesign, "Trust Blue": built and tested; SUS
-study, phone timing and finishing the report wait for the user).
+Last updated: 2026-12-26 (story page `/story` built and live; SUS study, phone timing and
+finishing the report wait for the user).
 
 ## Where we are
 
@@ -20,6 +20,10 @@ evaluation ran once (2026-10-25). Waiting for the user: the SUS study and timing
 | M5 Safety checks (NSQ, NPPA, banned FDC, result card) | done    | `5b52369`, `c1b8af2`, `b0d8430`, `783bb3a`, `9073f4f`                                  | five-row result card (cabinet row dropped with M6)                   |
 | M6 Family cabinet + PWA                               | dropped |                                                                                        |                                                                      |
 | M7 Evaluation + polish                                | built   | `f656e60`, `3703161`, `06143a8`, `b6bc37b`, `02fbbc7`, `3e406de`, `baec22d`, `c8985fc` | final eval run once; SUS + phone timing pending (user)               |
+
+**Story page (2026-12-26):** `/story`, a scroll-driven introduction linked from the home page. Built and
+tested, pushed live on 2026-12-26. Notes: end of the M7 file. Hindi and
+Tamil texts need a native speaker.
 
 Viva notes for each milestone: `docs/milestones/M0-setup.md` … `M7-evaluation-polish.md`.
 Other deliverables in `docs/` (see `docs/README.md`): architecture diagram, demo GIF, report

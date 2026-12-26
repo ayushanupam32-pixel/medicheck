@@ -97,3 +97,14 @@ vanish before it is read. Icons: lucide-react only.
   graphics hardware.
 - Three small moments: the drawn strip turning over, the line of light while reading, the verdict icon.
 - With "reduce motion" on, nothing moves; `e2e/motion.spec.ts` checks it.
+
+## The story page (`/story`)
+
+The one page with its own look (`web/app/[locale]/story/story.css`), the same in light and dark theme:
+
+- Midnight `#070b16` and paper `#f6f3ec` sections in turn, ink `#15171c`. The only accent is Medicheck
+  blue: `#9dbdfc` on midnight, `#1d4ed8` on paper. Gold appears only as lamplight in the drawing, because
+  amber means "caution" in results; green only inside the result mockup.
+- Headings: Newsreader Light with the key phrase in blue italic; Noto Serif Devanagari / Tamil in blue
+  without italics. Large numbers: Barlow Condensed Bold. These fonts load on this page only.
+- Motion plays once, with `cubic-bezier(.16, 1, .3, 1)`, and only transform, opacity and small blurs move.

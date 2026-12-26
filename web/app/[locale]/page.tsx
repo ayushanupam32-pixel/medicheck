@@ -80,13 +80,22 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           <p className="max-w-[40ch] text-lg leading-relaxed text-muted-foreground sm:text-xl">
             {t.tagline}
           </p>
-          <Link
-            href={`/${locale}/scan`}
-            className={buttonVariants({ size: "xl", className: "w-full sm:w-fit" })}
-          >
-            <Camera aria-hidden="true" />
-            {t.scanCta}
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <Link
+              href={`/${locale}/scan`}
+              className={buttonVariants({ size: "xl", className: "w-full sm:w-fit" })}
+            >
+              <Camera aria-hidden="true" />
+              {t.scanCta}
+            </Link>
+            <Link
+              href={`/${locale}/story`}
+              className="inline-flex min-h-12 items-center gap-2 text-base font-medium text-brand underline underline-offset-4 hover:decoration-2 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {dict.story.link}
+              <ArrowRight aria-hidden="true" className="size-5 shrink-0" />
+            </Link>
+          </div>
           {/* A plain GET form: it works before (and without) any JavaScript. The search page reads
               ?q= and searches straight away. */}
           <Form

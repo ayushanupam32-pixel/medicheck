@@ -1,0 +1,838 @@
+/*
+ * The story page (/[locale]/story). Its own look, with fixed colours in both themes: midnight and
+ * paper sections take turns, with Medicheck blue as the only accent. The gold in the hero is
+ * lamplight, drawn on the canvas; amber stays free for "caution" in the app.
+ *
+ * Order matters: everything is readable and still by default. The tall, sticky hero and all motion
+ * are added only where they are welcome (see the media queries at the end).
+ */
+.story {
+  --night: #070b16;
+  --paper: #f6f3ec;
+  --ink: #15171c;
+  --accent-dark: #9dbdfc; /* on midnight: 10:1 */
+  --accent-light: #1d4ed8; /* on paper: 6:1 */
+  --story-serif:
+    var(--font-newsreader), var(--font-serif-devanagari), var(--font-serif-tamil), Georgia, serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --header: 4rem;
+  --side: clamp(1rem, 3vw, 1.5rem); /* lines up with the site header */
+  background: var(--night);
+  color: #f3f0e8;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  outline: none;
+}
+/* The site header joins the night, so it reads the same over dark and paper sections. */
+body:has(.story) > header {
+  --background: #070b16;
+  --foreground: #f3f0e8;
+  --muted-foreground: #b9c2d6;
+  --border: #1f2942;
+  --accent: #1b2745;
+  --accent-foreground: #f3f0e8;
+  --primary: #9dbdfc;
+  --primary-foreground: #0b1730;
+  --brand: #9dbdfc;
+  --ring: #9dbdfc;
+  background: #070b16f2;
+  color: var(--foreground);
+}
+body:has(.story) > footer {
+  padding-top: 0;
+}
+
+.story .wrap {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: clamp(4.5rem, 11vw, 9rem) var(--side);
+}
+.story .night {
+  --accent: var(--accent-dark);
+  background: var(--night);
+}
+.story .paper {
+  --accent: var(--accent-light);
+  background: var(--paper);
+  color: var(--ink);
+}
+.story-hero {
+  --accent: var(--accent-dark);
+}
+
+/* Type */
+.story :is(h1, h2, h3) {
+  font-family: var(--story-serif);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+.story h2 {
+  max-width: 18ch;
+  font-size: clamp(2.2rem, 5vw, 4rem);
+}
+.story .display {
+  max-width: 13ch;
+  font-size: clamp(2.6rem, 6.4vw, 5.5rem);
+  line-height: 1.02;
+}
+.story h2.small {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+}
+.story h3 {
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+}
+/* Hindi and Tamil need more room above and below the line, and have no true italics. */
+.story:is(:lang(hi), :lang(ta)) :is(h1, h2, h3) {
+  line-height: 1.32;
+  letter-spacing: 0;
+}
+.story:lang(hi) .display {
+  font-size: clamp(2.3rem, 5.2vw, 4.4rem);
+}
+.story:lang(ta) h2 {
+  max-width: 22ch;
+  font-size: clamp(1.45rem, 1.1rem + 2vw, 2.7rem);
+}
+.story:lang(ta) .display {
+  max-width: 22ch;
+  font-size: clamp(1.45rem, 1rem + 2.6vw, 3.4rem);
+}
+.story .w {
+  display: inline-block;
+  max-width: 100%;
+}
+.story .mark {
+  color: var(--accent);
+  font-style: italic;
+}
+.story:is(:lang(hi), :lang(ta)) .mark {
+  font-style: normal;
+}
+.story .lead {
+  max-width: 34ch;
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  color: #c9d0df;
+}
+.story .note {
+  max-width: 62ch;
+  font-size: 1rem;
+  color: #aab4c8;
+}
+.story .paper .note {
+  color: #565b66;
+}
+.story-number {
+  font-family: var(--font-barlow), var(--font-inter), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+/* Button: a small lift and a sweep of light on hover. */
+.story-button {
+  position: relative;
+  display: inline-flex;
+  min-height: 3.5rem;
+  width: fit-content;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--accent-dark);
+  padding: 0.7rem 1.6rem;
+  color: #0b1730;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.story-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.story :is(a, button):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* Hero, still version: the picture behind the first scene, all other text below it. */
+.story-stage {
+  position: relative;
+}
+.story-canvas {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: max(40rem, calc(100svh - var(--header)));
+  background: linear-gradient(#0d152e, #282e54 60%, #6b4f4c);
+}
+.story-scene {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 72rem;
+  flex-direction: column;
+  gap: 1.4rem;
+  margin-inline: auto;
+  padding: 3.5rem var(--side);
+}
+.story-scene[data-scene="0"] {
+  min-height: max(40rem, calc(100svh - var(--header)));
+  padding-top: clamp(2.5rem, 9svh, 6rem);
+}
+.story-scene:not([data-scene="0"])::before {
+  content: "";
+  width: 3.5rem;
+  height: 1px;
+  background: var(--accent);
+}
+.story-numbers {
+  display: grid;
+  max-width: 34rem;
+}
+.story-numbers > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.35rem;
+  border-top: 1px solid #ffffff2e;
+  padding-block: 0.85rem;
+}
+.story-numbers dt {
+  font-size: 1rem;
+  line-height: 1.45;
+  color: #c9d0df;
+}
+.story-numbers dd {
+  font-size: clamp(2.1rem, 3.6vw, 3rem);
+}
+.story-lines {
+  max-width: 30rem;
+  counter-reset: line;
+}
+.story-lines li {
+  display: flex;
+  gap: 1.1rem;
+  align-items: baseline;
+  border-top: 1px solid #ffffff2e;
+  padding-block: 0.8rem;
+  font-size: 1.125rem;
+}
+.story-lines li::before {
+  counter-increment: line;
+  content: counter(line);
+  color: var(--accent);
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+/* Three steps, left and right in turn. */
+.steps {
+  display: grid;
+  gap: clamp(4.5rem, 10vw, 8.5rem);
+  margin-top: clamp(3.5rem, 8vw, 6.5rem);
+}
+.step {
+  display: grid;
+  gap: 2.5rem;
+  align-items: center;
+}
+.step-text {
+  display: flex;
+  max-width: 28rem;
+  flex-direction: column;
+  gap: 1rem;
+}
+.step-number {
+  position: relative;
+  width: fit-content;
+  color: transparent;
+  font-size: clamp(5.5rem, 11vw, 9rem);
+  -webkit-text-stroke: 1.5px var(--accent-light);
+}
+.step-number span {
+  position: absolute;
+  inset: 0;
+  color: var(--accent-light);
+}
+.step-mock {
+  display: flex;
+  justify-content: center;
+}
+@media (min-width: 860px) {
+  .step {
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+  }
+  .step:nth-child(even) .step-mock {
+    order: -1;
+  }
+  .step:nth-child(even) .step-text {
+    justify-self: end;
+  }
+}
+
+/* Phone mockups: the app's own light colours, from globals.css. */
+.phone {
+  width: min(18.5rem, 100%);
+  border-radius: 2.6rem;
+  background: linear-gradient(150deg, #3a4152, #10131b 40%, #262c3a);
+  padding: 0.6rem;
+  box-shadow:
+    0 2px 6px #15171c26,
+    0 40px 70px -28px #15171c73;
+}
+.phone-screen {
+  overflow: hidden;
+  border-radius: 2.05rem;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.phone-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 1rem 1.2rem 0.75rem;
+  font-weight: 700;
+}
+.phone-logo {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.4rem;
+  background: #1d4ed8;
+  color: #fff;
+}
+.phone-body {
+  display: flex;
+  min-height: 27rem;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem;
+}
+.phone small {
+  font-size: 0.8125rem;
+  color: #475569;
+}
+.mock-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+.mock-tabs span {
+  overflow: hidden;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 0.6rem;
+  background: #fff;
+  padding: 0.45rem 0.2rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.mock-tabs [data-current] {
+  border-color: #1d4ed8;
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+.mock-photo {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: #10182b;
+  padding: 0.6rem;
+}
+.mock-photo img {
+  width: 100%;
+  height: auto;
+  border-radius: 0.3rem;
+}
+.mock-photo i {
+  position: absolute;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: solid #fff;
+  border-width: 2px 0 0 2px;
+}
+.mock-photo i:nth-of-type(1) {
+  top: 0.7rem;
+  left: 0.7rem;
+}
+.mock-photo i:nth-of-type(2) {
+  top: 0.7rem;
+  right: 0.7rem;
+  rotate: 90deg;
+}
+.mock-photo i:nth-of-type(3) {
+  right: 0.7rem;
+  bottom: 0.7rem;
+  rotate: 180deg;
+}
+.mock-photo i:nth-of-type(4) {
+  bottom: 0.7rem;
+  left: 0.7rem;
+  rotate: 270deg;
+}
+.mock-button {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.7rem;
+  background: #1d4ed8;
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+}
+.mock-button.quiet {
+  border-color: #64748b;
+  background: #fff;
+  color: #0f172a;
+}
+.mock-title {
+  font-size: 1rem;
+}
+.mock-field {
+  display: grid;
+  gap: 0.2rem;
+}
+.mock-field > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #64748b;
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 0.5rem 0.7rem;
+}
+.mock-field svg {
+  color: #047857;
+}
+.mock-field + .mock-button {
+  margin-top: auto;
+}
+.mock-verdict {
+  display: grid;
+  gap: 0.4rem;
+  border: 1px solid #047857;
+  border-left-width: 5px;
+  border-radius: 0.75rem;
+  background: #ecfdf5;
+  padding: 0.9rem;
+}
+.mock-verdict strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #047857;
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+.mock-verdict svg {
+  flex-shrink: 0;
+}
+.mock-saving {
+  display: grid;
+  gap: 0.35rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 1rem;
+  color: #047857;
+}
+.mock-saving .story-number {
+  font-size: 3.2rem;
+}
+.mock-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.35rem 0.2rem 0.6rem;
+  font-weight: 500;
+}
+.mock-check svg {
+  flex-shrink: 0;
+  color: #047857;
+}
+
+/* Odometer digits: a window one digit high over a column of ten. */
+.rolling-digits {
+  display: inline-flex;
+}
+.digit {
+  height: 1em;
+  overflow: hidden;
+}
+.digit-column {
+  display: block;
+  transform: translateY(calc(var(--d) * -10%));
+}
+.digit-column > span {
+  display: block;
+  height: 1em;
+}
+
+/* Trust: the live demonstration. */
+.section-head {
+  display: grid;
+  gap: 1.4rem;
+}
+.trust-demo {
+  display: grid;
+  gap: 2rem;
+  margin-block: clamp(2.5rem, 6vw, 4.5rem) 2rem;
+  border-top: 1px solid #ffffff2e;
+  padding-top: clamp(2rem, 5vw, 3.5rem);
+}
+.trust-photo {
+  position: relative;
+  align-self: start;
+  overflow: hidden;
+  border-radius: 0.75rem;
+}
+.trust-photo img {
+  width: 100%;
+  height: auto;
+}
+.trust-line {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 24px 6px #9dbdfc80;
+}
+.trust-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+.trust-zero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 1.25rem;
+}
+.trust-zero .story-number {
+  color: var(--accent);
+  font-size: 6rem;
+}
+.trust-live {
+  display: grid;
+  gap: 1.1rem;
+}
+.trust-live:empty {
+  display: none;
+}
+.trust-live dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid #ffffff2e;
+  padding-block: 0.6rem;
+}
+.trust-live dt {
+  color: #c9d0df;
+}
+.trust-live dd {
+  font-weight: 600;
+  text-align: right;
+}
+.trust-stage,
+.trust-offline {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.trust-stage svg,
+.trust-offline svg {
+  flex-shrink: 0;
+  margin-top: 0.3rem;
+  color: var(--accent);
+}
+@media (min-width: 860px) {
+  .trust-demo {
+    grid-template-columns: 1.15fr 1fr;
+    gap: 4rem;
+  }
+}
+
+/* Three examples: one large, two small. */
+.examples {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+}
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-radius: 0.75rem;
+  background: #fffdf8;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  box-shadow:
+    0 1px 2px #15171c0f,
+    0 20px 44px -28px #15171c4d;
+}
+.example h3 {
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  line-height: 1.18;
+}
+.example.large h3 {
+  font-size: clamp(1.8rem, 3.4vw, 2.9rem);
+}
+.example dl {
+  display: grid;
+  gap: 1.6rem;
+  margin-top: auto;
+  padding-top: 1.5rem;
+}
+.example dt {
+  color: #565b66;
+}
+.example dd {
+  margin-block: 0.3rem 0.7rem;
+  font-size: clamp(3rem, 6vw, 5rem);
+}
+.example dl > div:last-child dd {
+  color: var(--accent);
+}
+.price-bar {
+  display: block;
+  width: calc(var(--share) * 100%);
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: var(--ink);
+  transform-origin: left;
+}
+.example dl > div:last-child .price-bar {
+  background: var(--accent);
+}
+@media (min-width: 860px) {
+  .examples {
+    grid-template-columns: 1.35fr 1fr;
+  }
+  .example.large {
+    grid-row: span 2;
+  }
+}
+/* Highlighter: a pale blue band under the key phrase, one piece per word or space. */
+.sweep {
+  position: relative;
+  z-index: 0;
+  font-weight: 500;
+}
+.sweep::before {
+  content: "";
+  position: absolute;
+  inset: 55% 0 0.05em;
+  z-index: -1;
+  background: #c9dbff;
+}
+
+.more {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: clamp(4.5rem, 10vw, 8rem);
+}
+.more a {
+  display: flex;
+  min-height: 4rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 2rem;
+  border-top: 1px solid #15171c2e;
+  padding-block: 1rem;
+}
+.more li:last-child a {
+  border-bottom: 1px solid #15171c2e;
+}
+.more strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+.more a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.story .close .wrap {
+  display: grid;
+  gap: 2.25rem;
+  padding-block: clamp(6rem, 16vw, 13rem);
+}
+.story .close .display {
+  max-width: 17ch;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Motion. Only transform, opacity and small blurs, each once, and only when it is welcome.
+ * `.js` is set by a script in the page's head: without JavaScript nothing below ever hides text.
+ * ------------------------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .story-button {
+    transition: transform 0.35s var(--ease);
+  }
+  .story-button::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 45%;
+    background: linear-gradient(100deg, transparent, #ffffff8c, transparent);
+    transform: translateX(-120%);
+  }
+  .story-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+  .story-button:hover:not(:disabled)::after {
+    transform: translateX(340%);
+    transition: transform 0.8s var(--ease);
+  }
+  .more a strong svg {
+    transition: transform 0.35s var(--ease);
+  }
+  .more a:hover strong svg {
+    transform: translateX(4px);
+  }
+
+  .js .story [data-once] {
+    .w {
+      transition:
+        opacity 0.8s var(--ease),
+        transform 0.8s var(--ease),
+        filter 0.8s var(--ease);
+      transition-delay: calc(var(--i) * 55ms);
+    }
+    .step-number span {
+      transition: opacity 0.9s var(--ease) 0.15s;
+    }
+    .phone {
+      transition:
+        opacity 0.9s var(--ease),
+        transform 0.9s var(--ease);
+    }
+    .digit-column {
+      transition: transform 1.9s var(--ease);
+      transition-delay: calc(0.25s + var(--i) * 60ms);
+    }
+    .price-bar {
+      transition: transform 1.1s var(--ease) 0.2s;
+    }
+    &:not([data-in]) {
+      .w {
+        opacity: 0;
+        filter: blur(8px);
+        transform: translateY(0.35em);
+      }
+      .step-number span,
+      .phone {
+        opacity: 0;
+      }
+      .phone {
+        transform: translateY(2.5rem);
+      }
+      .digit-column {
+        transform: none;
+      }
+      .price-bar {
+        transform: scaleX(0);
+      }
+    }
+  }
+  /* The band grows from the left, piece after piece: 1.1 seconds for the whole phrase. */
+  .js .story .example {
+    .sweep::before {
+      transform-origin: left;
+      transition: transform 0.4s ease-out calc(0.35s + var(--n) * 0.7s);
+    }
+    &:not([data-in]) .sweep::before {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* The cinematic hero. Keep in step with CINEMATIC in components/story/story-hero.tsx. */
+@media (min-width: 768px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .js .story-hero:not([data-still]) {
+    height: 620vh;
+
+    .story-stage {
+      position: sticky;
+      top: var(--header);
+      height: calc(100vh - var(--header));
+      overflow: hidden;
+    }
+    .story-canvas {
+      height: 100%;
+    }
+    .story-scene {
+      --enter: 0;
+      --leave: 0;
+      position: absolute;
+      inset: 0;
+      min-height: 0;
+      justify-content: center;
+      padding-block: 2rem;
+      opacity: calc(1 - var(--leave));
+      filter: blur(calc(var(--leave) * 10px));
+      transform: translateY(calc(var(--leave) * -1.75rem));
+      pointer-events: none;
+    }
+    /* Short windows: smaller type and less air, so each scene fits in one screen. */
+    @media (max-height: 800px) {
+      .story-scene {
+        gap: 1rem;
+        padding-block: 1rem;
+      }
+      h2:not(.display) {
+        max-width: 26ch;
+        font-size: clamp(1.45rem, 5.4vh, 3rem);
+      }
+      .story-numbers > div,
+      .story-lines li {
+        padding-block: 0.55rem;
+      }
+      .story-numbers dd {
+        font-size: 2rem;
+      }
+    }
+    .story-scene[data-scene="0"] {
+      --enter: 1;
+    }
+    .story-scene[data-on] {
+      pointer-events: auto;
+    }
+    /* Each word (and each following block) takes its own part of the scene's arrival. */
+    .story-scene :is(.w, .lead, .story-button, .story-numbers, .story-lines),
+    .story-scene::before {
+      --x: clamp(0, var(--enter) * 2.2 - var(--n, 1) * 1.2, 1);
+      opacity: var(--x);
+      filter: blur(calc((1 - var(--x)) * 8px));
+    }
+    .story-scene .w {
+      transform: translateY(calc((1 - var(--x)) * 0.35em));
+    }
+  } /* Upright screens: the text stands above the street instead of beside it. */
+  .js .story-hero[data-tall]:not([data-still]) .story-scene {
+    justify-content: flex-start;
+    padding-top: 7vh;
+  }
+}
